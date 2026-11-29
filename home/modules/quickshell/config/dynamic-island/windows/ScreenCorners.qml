@@ -1,23 +1,9 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Wayland._WlrLayerShell
 import QtQuick
-import "../"
 
 Scope {
-    // Toplevel lastIpcObject holds fullscreen state only as of last j/clients read.
-    Connections {
-        target: Hyprland
-
-        function onRawEvent(event) {
-            if (event.name === "fullscreen")
-                Hyprland.refreshToplevels();
-        }
-    }
-
-    Component.onCompleted: Hyprland.refreshToplevels()
-
     Variants {
         model: Quickshell.screens
 
@@ -40,28 +26,6 @@ Scope {
             mask: Region {}
 
             property int cornerRadius: 20
-
-            readonly property HyprlandWorkspace workspace: Hyprland.monitorFor(modelData)?.activeWorkspace ?? null
-            readonly property bool holdsUserFullscreen: workspace !== null && workspace.toplevels.values.some(isUserFullscreen)
-
-            // SUPER + F fullscreen: internal mode 2, client told nothing (0).
-            // App-requested fullscreen (video, game) reports client 2 and stays unframed.
-            function isUserFullscreen(toplevel) {
-                const ipc = toplevel.lastIpcObject;
-                return ipc?.fullscreen === 2 && ipc?.fullscreenClient === 0;
-            }
-
-            // Hyprland draws no border on internal fullscreen, so the shell frames the screen.
-            Rectangle {
-                anchors.fill: parent
-                color: "transparent"
-                radius: root.cornerRadius
-                border.width: Shape.thinBorderWidth
-                border.color: Qt.alpha(Colors.accentColor, 0.6)
-                opacity: root.holdsUserFullscreen ? 1 : 0
-                visible: opacity > 0
-                SquishBehavior on opacity {}
-            }
 
             CornerMask {
                 radius: root.cornerRadius
