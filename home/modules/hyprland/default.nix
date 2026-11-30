@@ -31,6 +31,7 @@
     ./screenshot.nix
     ./smart-gaps.nix
     ./floating-size.nix
+    ./window-tags.nix
     ./wallpaper-chooser.nix
     ./theme-switcher.nix
     ./hdr-toggle.nix

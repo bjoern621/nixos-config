@@ -6,15 +6,6 @@
 -- resize dispatcher silently ignores rule expressions and "50%" strings; pass numbers.
 -- monitor.size is physical pixels; divide by scale for logical.
 
-local function has_own_size(w)
-    if type(w.tags) ~= "table" then return false end
-    for _, t in pairs(w.tags) do
-        -- Dynamic tags carry a "*" suffix.
-        if t == "own-size" or t == "own-size*" then return true end
-    end
-    return false
-end
-
 -- resize dispatcher ignores client size limits.
 -- Next client commit clamps to them, window snaps back.
 -- Fixed-size window (min == max) keeps its own size.
@@ -27,7 +18,7 @@ local function clamp_to_client_limits(w, x, y)
 end
 
 hl.on("window.open", function(w)
-    if w == nil or not w.floating or has_own_size(w) then return end
+    if w == nil or not w.floating or window_has_tag(w, "own-size") then return end
     local m = w.monitor
     if m == nil then return end
     local x, y = clamp_to_client_limits(w, m.size.width / m.scale * 0.6, m.size.height / m.scale * 0.7)
