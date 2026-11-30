@@ -131,7 +131,8 @@ Singleton {
 
     function launchApp(app) {
         Globals.launcherVisible = false;
-        Quickshell.execDetached(["uwsm", "app", "--", app.id + ".desktop"]);
+        const cmd = "uwsm app -- " + app.id + ".desktop";
+        Quickshell.execDetached(["hyprctl", "eval", "launch_here(" + JSON.stringify(cmd) + ")"]);
     }
 
     function focusedScreen() {
