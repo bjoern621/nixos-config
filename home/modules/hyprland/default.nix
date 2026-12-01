@@ -30,6 +30,7 @@
     ./settings/default.nix
     ./mouse-accel.nix
     ./screenshot.nix
+    ./screen-share-picker.nix
     ./smart-gaps.nix
     ./floating-size.nix
     ./window-tags.nix
