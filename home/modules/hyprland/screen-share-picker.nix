@@ -8,6 +8,7 @@
   '';
 
   xdg.configFile."hyprland-preview-share-picker/config.yaml".text = ''
+    stylesheets: [ "${./screen-share-picker.css}" ]
     default_page: outputs
     outputs:
       show_label: true
