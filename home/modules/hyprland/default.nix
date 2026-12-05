@@ -1,10 +1,27 @@
 {
   inputs,
   config,
+  lib,
   pkgs,
   ...
 }:
 
+let
+  hyprland = config.wayland.windowManager.hyprland;
+
+  # Same loop as Home Manager's own reload on hyprland.lua change.
+  reloadHyprland = ''
+    if [[ -d "''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr" ]]; then
+      for i in $(${hyprland.finalPackage}/bin/hyprctl instances -j | ${lib.getExe pkgs.jq} -r '.[].instance'); do
+        ${hyprland.finalPackage}/bin/hyprctl -i "$i" reload config-only
+      done
+    fi
+  '';
+
+  # Mirrors Home Manager's luaFileName.
+  # Mismatch fails build: target without source.
+  luaFilePath = name: lib.replaceStrings [ "." ] [ "/" ] (lib.removeSuffix ".lua" name) + ".lua";
+in
 {
   imports = [
     ./hyprpaper.nix
@@ -53,9 +70,16 @@
   #   '';
   # };
 
-  # https://wiki.hypr.land/Nix/Hyprland-on-Home-Manager/#nixos-uwsm
-  xdg.configFile."uwsm/env".source =
-    "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
+  xdg.configFile = {
+    # https://wiki.hypr.land/Nix/Hyprland-on-Home-Manager/#nixos-uwsm
+    "uwsm/env".source = "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
+  }
+  # Home Manager reloads Hyprland only on hyprland.lua change.
+  # hyprland.lua holds require lines alone.
+  # Edit to an extraLuaFiles file leaves it unchanged.
+  // lib.mapAttrs' (
+    name: _: lib.nameValuePair "hypr/${luaFilePath name}" { onChange = reloadHyprland; }
+  ) hyprland.extraLuaFiles;
 
   # Hide uuctl (from uwsm, enabled in modules/hyprland.nix) from the app launcher
   xdg.desktopEntries."uuctl" = {
