@@ -11,6 +11,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/sudo-pwfeedback.nix
     ../../modules/scripts/default.nix
     ../../modules/sysconf-sudo.nix
     ../../modules/sysconf-auto-pull.nix

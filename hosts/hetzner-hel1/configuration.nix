@@ -15,6 +15,7 @@ in
   imports = [
     ./machine.nix
     ./hardware-configuration.nix
+    ../../modules/sudo-pwfeedback.nix
     ../../modules/server-base.nix
     ../../modules/kitty-terminfo.nix
     ../../modules/cleanup.nix

@@ -3,6 +3,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/sudo-pwfeedback.nix
     ../../modules/hyprland.nix
     ../../modules/nvidia.nix
     ../../modules/gaming.nix

@@ -3,6 +3,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/sudo-pwfeedback.nix
     ./garage.nix
     ../../modules/scripts/default.nix
     ../../modules/sysconf-checkout.nix
