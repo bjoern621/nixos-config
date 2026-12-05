@@ -52,7 +52,24 @@ hl.config({
 -- Fire-on-press suffices: drag ends on button release,
 -- and DragController holds the window until drag_threshold is crossed.
 -- mouse = true keeps the bind out of shortcut-conflict lookup.
-hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
-hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
-hl.bind("mouse:276", hl.dsp.window.drag(), { mouse = true })
-hl.bind("mouse:275", hl.dsp.window.resize(), { mouse = true })
+local dragBinds = {
+    hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true }),
+    hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true }),
+    hl.bind("mouse:276", hl.dsp.window.drag(), { mouse = true }),
+    hl.bind("mouse:275", hl.dsp.window.resize(), { mouse = true }),
+}
+
+-- Fullscreen window (games) receives side buttons as its own binds.
+local FULLSCREEN = 2
+
+local function syncDragBinds()
+    local w = hl.get_active_window()
+    local enabled = not (w and w.fullscreen == FULLSCREEN)
+    for _, bind in ipairs(dragBinds) do
+        bind:set_enabled(enabled)
+    end
+end
+
+hl.on("window.active", syncDragBinds)
+hl.on("window.fullscreen", syncDragBinds)
+syncDragBinds()
