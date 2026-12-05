@@ -346,6 +346,10 @@ A later `--wipe-slot=tpm2` removes both slots.
 The firmware setting Secure Boot Mode must stay Custom, since Standard restores the factory keys and drops the certificate.
 
 On the EAC boot, the Epic Games Launcher installs Fortnite and the anti-cheat service on first start.
+`sysconf-reload` there switches to the new generation's `eac` specialisation.
+
+The launcher cannot update itself from the Nix store and stops at "Update fehlgeschlagen" once Epic ships a newer version.
+To update it, set the version from [stable-target.json](https://content-download-egs.distro.on.epicgames.com/Builds/EGLv2/stable-target.json) and the new hash in `modules/eac-boot/default.nix`.
 
 ### Face login
 

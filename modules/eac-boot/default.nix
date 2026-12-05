@@ -29,6 +29,17 @@ let
     ];
     text = builtins.readFile ./install-eac-boot.sh;
   };
+
+  # AppImage in store cannot self-update, launcher blocks on outdated version.
+  # Current version: https://content-download-egs.distro.on.epicgames.com/Builds/EGLv2/stable-target.json
+  epicGamesLauncher = pkgs.epic-games-launcher.override {
+    fetchurl =
+      _:
+      pkgs.fetchurl {
+        url = "https://content-download-egs.distro.on.epicgames.com/Builds/EGLv2/0.129.0%2Bgd00e274/Linux/EpicGamesLauncher-x86_64.AppImage";
+        hash = "sha256-GNbM//lMC7ZaT5/EJAAeZCNjii0IC41T+TkiknMdBYo=";
+      };
+  };
 in
 {
   imports = [
@@ -58,7 +69,7 @@ in
       # Signed nvidia-open modules match only this userspace version, Nyx asserts it.
       hardware.nvidia.package = config.boot.kernelPackages.nvidiaPackages.stable;
 
-      environment.systemPackages = [ pkgs.epic-games-launcher ];
+      environment.systemPackages = [ epicGamesLauncher ];
     };
 
   environment.systemPackages = [
