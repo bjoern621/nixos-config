@@ -71,6 +71,14 @@ in
   # for the guests that do not live there, which is the point of nofail.
   systemd.services.libvirtd.after = [ "srv-ssd1.mount" ];
 
+  # Each libvirt exporter scrape (modules/homelab/monitoring.nix) leaks ~240 KiB in libvirtd.
+  # One scrape per minute: ~340 MiB per day.
+  # Host has no swap beside VM RAM; after two weeks userspace stalls.
+  # Cap kills libvirtd long before that.
+  # libvirtd.socket starts it again on next client connect, e.g. next scrape.
+  # Guest keeps running: its qemu process sits in machine.slice.
+  systemd.services.libvirtd.serviceConfig.MemoryMax = "1G";
+
   # br0 connects the physical network port (enp3s0) to the VMs. It is managed by
   # systemd-networkd rather than NetworkManager. networkd keeps the bridge as a
   # stable device: a `nixos-rebuild switch` reloads it instead of tearing it down,
