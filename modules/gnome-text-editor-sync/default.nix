@@ -82,6 +82,7 @@ in
       Restart = "always";
       RestartSec = 10;
     };
-    Install.WantedBy = [ "syncthing.service" ];
+    # WantedBy syncthing.service skips rebuild start: Syncthing itself stays running.
+    Install.WantedBy = [ "default.target" ];
   };
 }
