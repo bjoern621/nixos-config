@@ -44,7 +44,7 @@
     ../../modules/fido2-auth.nix
     ../../modules/fonts.nix
     ../../modules/tailscale-client.nix
-    ../../modules/gnome-text-editor-sync.nix
+    ../../modules/gnome-text-editor-sync
     ../../modules/secureboot.nix
     ../../modules/tpm-luks.nix
     ../../modules/system-packages.nix

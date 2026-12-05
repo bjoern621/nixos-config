@@ -1,8 +1,9 @@
-{ config, ... }:
+{ config, lib, pkgs, ... }:
 
 # Syncs GNOME Text Editor state (open tabs, unsaved drafts) between nixos and fractal.
 # Both laptops sync through relay pod in hh-cluster-infra, argocd/applications/syncthing.
 # Relay holds changes while other laptop is off.
+# Desktop notification once closed editor's session reached relay or arrived from it.
 #
 # Editor reads drafts at start alone and writes session at close.
 # Close editor before switching laptops.
@@ -13,7 +14,13 @@
 
 let
   host = config.networking.hostName;
-  secretsFile = ../secrets/syncthing.yaml;
+  secretsFile = ../../secrets/syncthing.yaml;
+  folderId = "gnome-text-editor";
+  # Relay pod's device ID, from its certificate in OpenBao.
+  relayId = "JBDWVLY-7V2ILDY-FI46K6M-3QSGAAN-AAILIQR-XVB4T3E-I2JFXWZ-N66LKA7";
+  notify = pkgs.writers.writePython3Bin "gnome-text-editor-sync-notify" {
+    flakeIgnore = [ "E501" ];
+  } (builtins.readFile ./notify.py);
 in
 {
   sops.secrets = {
@@ -35,13 +42,12 @@ in
     key = config.sops.secrets.syncthing-key.path;
 
     settings = {
-      # Relay pod's device ID, from its certificate in OpenBao.
       devices.relay = {
-        id = "JBDWVLY-7V2ILDY-FI46K6M-3QSGAAN-AAILIQR-XVB4T3E-I2JFXWZ-N66LKA7";
+        id = relayId;
         addresses = [ "tcp://syncthing.tail598964.ts.net:22000" ];
       };
 
-      folders.gnome-text-editor = {
+      folders.${folderId} = {
         path = "~/.local/share/org.gnome.TextEditor";
         devices = [ "relay" ];
         # Default 10 s delays every sync after save.
@@ -60,5 +66,22 @@ in
         urAccepted = -1;
       };
     };
+  };
+
+  # Event ids restart with Syncthing.
+  # PartOf restarts notifier too, else it waits on stale id.
+  home-manager.users.bjoern.systemd.user.services.gnome-text-editor-sync-notify = {
+    Unit = {
+      Description = "Notify when GNOME Text Editor session synced";
+      After = [ "syncthing.service" ];
+      PartOf = [ "syncthing.service" ];
+    };
+    Service = {
+      ExecStart = "${lib.getExe notify} ${folderId} ${relayId} ${lib.getExe pkgs.libnotify}";
+      # Exits while Syncthing API not up yet.
+      Restart = "always";
+      RestartSec = 10;
+    };
+    Install.WantedBy = [ "syncthing.service" ];
   };
 }
