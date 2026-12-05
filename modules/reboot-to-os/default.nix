@@ -7,7 +7,7 @@
 
 # Launcher entries that boot another OS once.
 # BootNext points firmware at target's boot entry for one boot, then default returns.
-# Targets sit on own ESP, outside lanzaboote's entries.
+# Target loader sharing lanzaboote's menu gets its entry through `loaderEntry` (systemd-boot one-shot).
 # Firmware entry matched by exact label.
 let
   cfg = config.sysconf.rebootTargets;
@@ -21,10 +21,14 @@ let
     ];
     text = ''
       label=$1
+      loaderEntry=''${2:-}
       entry=$(efibootmgr | awk -v label="$label" -f ${./select-boot-entry.awk})
       if [ -z "$entry" ]; then
         echo "The firmware boot list holds no entry labelled \"$label\". Check it with efibootmgr." >&2
         exit 1
+      fi
+      if [ -n "$loaderEntry" ]; then
+        bootctl set-oneshot "$loaderEntry"
       fi
       efibootmgr --quiet --bootnext "$entry"
       systemctl reboot
@@ -39,6 +43,12 @@ let
         type = lib.types.str;
         example = "Windows Boot Manager";
         description = "Label of target's firmware boot entry, exactly as efibootmgr prints it.";
+      };
+      loaderEntry = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "eac.conf";
+        description = "systemd-boot entry the target's loader boots once, for a loader sharing lanzaboote's menu.";
       };
       desktopName = lib.mkOption {
         type = lib.types.str;
@@ -89,7 +99,13 @@ in
         description = "Reboot into ${name} once";
         serviceConfig = {
           Type = "oneshot";
-          ExecStart = "${lib.getExe rebootToFirmwareEntry} ${lib.escapeShellArg t.bootEntryLabel}";
+          ExecStart = lib.escapeShellArgs (
+            [
+              (lib.getExe rebootToFirmwareEntry)
+              t.bootEntryLabel
+            ]
+            ++ lib.optional (t.loaderEntry != null) t.loaderEntry
+          );
         };
       }
     ) cfg;
