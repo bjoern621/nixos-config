@@ -69,10 +69,10 @@ def main():
                 session_received = True
             elif kind == "FolderCompletion" and data.get("device") == relay and data.get("completion") == 100 and session_sent:
                 session_sent = False
-                notify(notify_send, "Tabs und Entwürfe gesendet", "Der andere PC holt sie ab, sobald er online ist.")
+                notify(notify_send, "Tabs und Entwürfe synchronisiert", "Offene Dateien und Entwürfe liegen auf dem Server.")
             elif kind == "StateChanged" and data.get("to") == "idle" and session_received:
                 session_received = False
-                notify(notify_send, "Tabs und Entwürfe empfangen", "Der Editor lädt sie beim nächsten Start.")
+                notify(notify_send, "Tabs und Entwürfe synchronisiert", "Neuer Stand vom Server. Der Editor lädt ihn beim nächsten Start.")
 
 
 if __name__ == "__main__":
