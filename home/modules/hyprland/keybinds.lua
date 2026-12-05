@@ -60,11 +60,16 @@ local dragBinds = {
 }
 
 -- Fullscreen window (games) receives side buttons as its own binds.
+-- Fortnite keeps client fullscreen after Hyprland drops its internal one.
 local FULLSCREEN = 2
+
+local function isFullscreen(w)
+    return w.fullscreen == FULLSCREEN or w.fullscreen_client == FULLSCREEN
+end
 
 local function syncDragBinds()
     local w = hl.get_active_window()
-    local enabled = not (w and w.fullscreen == FULLSCREEN)
+    local enabled = not (w and isFullscreen(w))
     for _, bind in ipairs(dragBinds) do
         bind:set_enabled(enabled)
     end
