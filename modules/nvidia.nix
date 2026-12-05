@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 # Blackwell runs on the open kernel module alone,
 # and the NixOS module refuses to choose a flavour on its own.
@@ -13,7 +18,7 @@
   hardware.nvidia = {
     open = true;
     # 595.x breaks EGL for Minecraft 26.3 (eglChooseConfig EGL_BAD_DISPLAY); fixed in 615+.
-    package = config.boot.kernelPackages.nvidiaPackages.latest;
+    package = lib.mkDefault config.boot.kernelPackages.nvidiaPackages.latest;
     nvidiaSettings = true;
   };
 

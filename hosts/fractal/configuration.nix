@@ -9,7 +9,7 @@
     ../../modules/gpu-screen-recorder.nix
     ../../modules/sleep-off.nix
     ../../modules/reboot-to-windows.nix
-    ../../modules/cachyos-eac.nix
+    ../../modules/eac-boot
     ../../modules/google-chrome.nix
     ../../modules/pipewire
     ../../modules/scripts/default.nix

@@ -49,6 +49,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # CachyOS-signed EAC kernel, its signed NVIDIA modules and signed systemd-boot.
+    # Overlay builds on fractal's own nixpkgs, so Nyx's cache stays unused.
+    chaotic = {
+      url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     # The app package plus the kmsgrab CAP_SYS_ADMIN wrapper module.
     #
     # No nixpkgs.follows: the release workflow builds mirrorme against the revision

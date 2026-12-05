@@ -314,6 +314,39 @@ Steam, Heroic, Lutris and Prism Launcher take `/games` as a library or install p
 The CI runner keeps its Docker data and job cache in `/games/ci`.
 Its Docker daemon starts only while `/games` is mounted.
 
+### Fortnite with Easy Anti-Cheat
+
+Module: `modules/eac-boot` (Chaotic Nyx).
+Needs Secure Boot and TPM unlock of the encrypted root.
+
+Easy Anti-Cheat Linux v2 starts a protected game only on a boot chain signed by a key Epic trusts.
+Lanzaboote signs with the host's own key, so the normal boot never qualifies.
+The specialisation `eac` runs the CachyOS-signed kernel with its signed NVIDIA modules.
+A CachyOS-signed systemd-boot in `EFI/eac` on the ESP starts it through the firmware entry "NixOS EAC".
+The service `eac-boot` copies kernel, initrd and loader there on every boot and switch.
+The launcher entry "Für Fortnite neu starten" boots that entry once, the boot after returns to lanzaboote.
+
+**After the first boot:** append the CachyOS EAC certificate to the firmware `db`.
+The firmware boots the CachyOS-signed loader only with that certificate enrolled.
+The change alters PCR 7, so the next boot asks for the LUKS passphrase.
+
+```bash
+sudo enroll-cachyos-eac
+sudo sbctl list-enrolled-keys   # db lists CachyOS EAC CA
+```
+
+Reboot, type the passphrase and re-enroll the TPM as after a key rotation (see above).
+Then boot "Für Fortnite neu starten", type the passphrase and add a second TPM slot for that boot chain, without wiping the first:
+
+```bash
+sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-uuid/<uuid>
+```
+
+A later `--wipe-slot=tpm2` removes both slots.
+The firmware setting Secure Boot Mode must stay Custom, since Standard restores the factory keys and drops the certificate.
+
+On the EAC boot, the Epic Games Launcher installs Fortnite and the anti-cheat service on first start.
+
 ### Face login
 
 Module: `modules/howdy.nix`.
