@@ -1,13 +1,13 @@
 { config, lib, pkgs, ... }:
 
-# Syncs GNOME Text Editor state (open tabs, unsaved drafts) between nixos and fractal.
-# Both laptops sync through relay pod in hh-cluster-infra, argocd/applications/syncthing.
-# Relay holds changes while other laptop is off.
+# Syncs GNOME Text Editor state (open tabs, unsaved drafts) across every laptop importing this module.
+# Each laptop syncs with relay pod in hh-cluster-infra, argocd/applications/syncthing.
+# Relay holds changes while a laptop is off.
 # Desktop notification once closed editor's session reached relay or arrived from it.
 #
 # Editor reads drafts at start alone and writes session at close.
 # Close editor before switching laptops.
-# Editor open on both at once: last close wins, other laptop's new tabs lost.
+# Editor open on two laptops at once: last close wins, new tabs of the other one lost.
 #
 # NixOS module, since sops-nix decrypts system-wide.
 # Syncthing runs as bjoern's Home Manager user service.
