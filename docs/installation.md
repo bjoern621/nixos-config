@@ -345,7 +345,18 @@ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-uuid/<uui
 A later `--wipe-slot=tpm2` removes both slots.
 The firmware setting Secure Boot Mode must stay Custom, since Standard restores the factory keys and drops the certificate.
 
-On the EAC boot, the Epic Games Launcher installs Fortnite and the anti-cheat service on first start.
+On the EAC boot, install Fortnite from the Epic Games Launcher to `/games/EpicGames`.
+On first start, the game asks to install the Easy Anti-Cheat service.
+Its own install fails with "installation failed with 2", since it runs pkexec on a terminal that nobody types into (`pkexec auth failed` in `~/.cache/com.epicgames.easyanticheat/service.log`).
+To install the service, run the helper before you answer Yes:
+
+```bash
+sudo eac-install-service prod-fn
+```
+
+It copies the setup binary that the game drops into `/tmp` and installs the service as root for your user.
+Close the error in the game and start it again.
+The socket `easyanticheat_eos.socket` starts once `/usr/local/bin/easyanticheat_eos` exists.
 `sysconf-reload` there switches to the new generation's `eac` specialisation.
 
 The launcher cannot update itself from the Nix store and stops at "Update fehlgeschlagen" once Epic ships a newer version.

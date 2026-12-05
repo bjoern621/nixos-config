@@ -30,6 +30,12 @@ let
     text = builtins.readFile ./install-eac-boot.sh;
   };
 
+  eacInstallService = pkgs.writeShellApplication {
+    name = "eac-install-service";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = builtins.readFile ./eac-install-service.sh;
+  };
+
   # AppImage in store cannot self-update, launcher blocks on outdated version.
   # Current version: https://content-download-egs.distro.on.epicgames.com/Builds/EGLv2/stable-target.json
   epicGamesLauncher = pkgs.epic-games-launcher.override {
@@ -69,7 +75,21 @@ in
       # Signed nvidia-open modules match only this userspace version, Nyx asserts it.
       hardware.nvidia.package = config.boot.kernelPackages.nvidiaPackages.stable;
 
-      environment.systemPackages = [ epicGamesLauncher ];
+      environment.systemPackages = [
+        epicGamesLauncher
+        eacInstallService
+      ];
+
+      # Socket without service binary: every game connect triggers skipped start, socket dies on trigger limit.
+      # Path unit starts socket once installer wrote binary.
+      systemd.sockets.easyanticheat_eos.wantedBy = lib.mkForce [ ];
+      systemd.paths.easyanticheat_eos = {
+        wantedBy = [ "multi-user.target" ];
+        pathConfig = {
+          PathExists = "/usr/local/bin/easyanticheat_eos";
+          Unit = "easyanticheat_eos.socket";
+        };
+      };
     };
 
   environment.systemPackages = [
