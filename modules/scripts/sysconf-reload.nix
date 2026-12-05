@@ -172,8 +172,19 @@ let
 
       echo "[sysconf-reload] System reloaded successfully on $DEPLOY_TARGET (host: $TARGET_HOST)"
     else
+      # Plain switch from inside specialisation lands on base config under specialisation's kernel.
+      SPECIALISATION_ARGS=()
+      CURRENT_SYSTEM=$(readlink -f /run/current-system)
+      for LINK in /nix/var/nix/profiles/system-*-link/specialisation/*; do
+        if [[ "$(readlink -f "$LINK")" == "$CURRENT_SYSTEM" ]]; then
+          SPECIALISATION_ARGS=(--specialisation "$(basename "$LINK")")
+          echo "[sysconf-reload] Staying on running specialisation: $(basename "$LINK")"
+          break
+        fi
+      done
+
       echo "[sysconf-reload] Rebuilding flake target: $TARGET_HOST"
-      sudo nixos-rebuild switch --flake "$NIXOS_CONFIG/hosts/$TARGET_HOST"
+      sudo nixos-rebuild switch --flake "$NIXOS_CONFIG/hosts/$TARGET_HOST" "''${SPECIALISATION_ARGS[@]}"
 
       echo "[sysconf-reload] System reloaded successfully for host: $TARGET_HOST"
     fi
