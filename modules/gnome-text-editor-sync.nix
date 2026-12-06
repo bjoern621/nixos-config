@@ -1,9 +1,8 @@
-{ config, lib, pkgs, ... }:
+{ config, ... }:
 
 # Syncs GNOME Text Editor state (open tabs, unsaved drafts) across every laptop importing this module.
 # Each laptop syncs with relay pod in hh-cluster-infra, argocd/applications/syncthing.
 # Relay holds changes while a laptop is off.
-# Desktop notification once closed editor's session reached relay or arrived from it.
 #
 # Editor reads drafts at start alone and writes session at close.
 # Close editor before switching laptops.
@@ -14,13 +13,10 @@
 
 let
   host = config.networking.hostName;
-  secretsFile = ../../secrets/syncthing.yaml;
+  secretsFile = ../secrets/syncthing.yaml;
   folderId = "gnome-text-editor";
   # Relay pod's device ID, from its certificate in OpenBao.
   relayId = "JBDWVLY-7V2ILDY-FI46K6M-3QSGAAN-AAILIQR-XVB4T3E-I2JFXWZ-N66LKA7";
-  notify = pkgs.writers.writePython3Bin "gnome-text-editor-sync-notify" {
-    flakeIgnore = [ "E501" ];
-  } (builtins.readFile ./notify.py);
 in
 {
   sops.secrets = {
@@ -66,23 +62,5 @@ in
         urAccepted = -1;
       };
     };
-  };
-
-  # Event ids restart with Syncthing.
-  # PartOf restarts notifier too, else it waits on stale id.
-  home-manager.users.bjoern.systemd.user.services.gnome-text-editor-sync-notify = {
-    Unit = {
-      Description = "Notify when GNOME Text Editor session synced";
-      After = [ "syncthing.service" ];
-      PartOf = [ "syncthing.service" ];
-    };
-    Service = {
-      ExecStart = "${lib.getExe notify} ${folderId} ${relayId} ${lib.getExe pkgs.libnotify}";
-      # Exits while Syncthing API not up yet.
-      Restart = "always";
-      RestartSec = 10;
-    };
-    # WantedBy syncthing.service skips rebuild start: Syncthing itself stays running.
-    Install.WantedBy = [ "default.target" ];
   };
 }
