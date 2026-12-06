@@ -40,6 +40,14 @@
       "--when-focus-on var:zsh_selection ctrl+shift+c" = "send_text normal,application \\e[99;6u";
     };
 
+    # current keeps zoom in this OS window.
+    # all would raise global size, which new OS windows inherit.
+    # Step of 1: touchpad fires one press per 100px / touch_scroll_multiplier of travel.
+    mouseBindings = {
+      "ctrl+wheel_up" = "press ungrabbed,grabbed change_font_size current +1";
+      "ctrl+wheel_down" = "press ungrabbed,grabbed change_font_size current -1";
+    };
+
     settings = {
       window_padding_width = 8;
       hide_window_decorations = true;
