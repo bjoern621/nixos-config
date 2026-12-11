@@ -17,8 +17,8 @@ Item {
 
     property var contentKey
     property Component delegate
-    // Hyprland speed 3 = 300ms.
-    property int duration: 300
+    // Hyprland speed 4.79 = 479ms.
+    property int duration: 479
 
     clip: true
     implicitWidth: _current.contentWidth

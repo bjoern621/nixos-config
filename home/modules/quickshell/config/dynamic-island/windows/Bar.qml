@@ -239,7 +239,7 @@ Variants {
                         ExpandSection {
                             horizontal: true
                             expanded: workspace3Apps.shown
-                            duration: 300
+                            duration: 479
                             anchors.verticalCenter: parent.verticalCenter
 
                             Row {

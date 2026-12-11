@@ -28,5 +28,6 @@ hl.animation({ leaf = "fadeLayersIn",  enabled = true, speed = 1.79, bezier = "a
 hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "almostLinear" })
 -- Quickshell copies speed: animations/SlideSwap.qml (also bezier), workspace section in windows/Bar.qml.
 -- Change all together.
-hl.animation({ leaf = "workspaces",    enabled = true, speed = 3,    bezier = "easeOutQuint", style = "slide" })
+-- Speed and bezier of `windows`, which fullscreen toggles take via `windowsMove`.
+hl.animation({ leaf = "workspaces",    enabled = true, speed = 4.79, bezier = "easeOutQuint", style = "slide" })
 hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 7,    bezier = "quick" })
