@@ -6,10 +6,11 @@ import "../"
 import "../base"
 import "../widgets"
 
-// Launches the workspace-3 apps (Spotify + Discord) which are intentionally
-// kept out of autostart. Only shown while workspace 3 is active and at least
-// one of the two apps is still missing; clicking opens whichever is not yet
-// running. Disappears once both are open.
+// Launches workspace-3 apps (Spotify, Discord), kept out of autostart.
+// `shown` while workspace 3 active and one of both apps missing.
+// Click opens each app not yet running.
+// Bar animates it in and out from `shown`, so `visible` stays true.
+// Disabled while hidden: collapsed section leaves it laid out under WorkspaceIndicator.
 HoverItem {
     id: root
 
@@ -49,7 +50,8 @@ HoverItem {
     readonly property bool spotifyOpen: hasClient("spotify")
     readonly property bool discordOpen: hasClient("discord")
 
-    visible: root.activeWorkspaceId === 3 && !(root.spotifyOpen && root.discordOpen)
+    enabled: root.shown
+    readonly property bool shown: root.activeWorkspaceId === 3 && !(root.spotifyOpen && root.discordOpen)
 
     onClicked: {
         if (!root.spotifyOpen)

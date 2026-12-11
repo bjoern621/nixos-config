@@ -229,21 +229,40 @@ Variants {
                     anchors.centerIn: parent
                     spacing: Spacing.spacing8
 
-                    Workspace3Apps {
-                        id: workspace3Apps
-                        monitorName: root.modelData.name
-                    }
-
-                    Rectangle {
-                        visible: workspace3Apps.visible
-                        width: 1
-                        height: Spacing.spacing16
-                        color: Colors.separatorColor
+                    // Gap after separator sits inside section as rightPadding.
+                    // Row spacing would add it at once, outside animation.
+                    Row {
+                        spacing: 0
                         anchors.verticalCenter: parent.verticalCenter
-                    }
 
-                    WorkspaceIndicator {
-                        monitorName: root.modelData.name
+                        // Duration of Hyprland workspace slide, pill resizes with switch.
+                        ExpandSection {
+                            horizontal: true
+                            expanded: workspace3Apps.shown
+                            duration: 300
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Row {
+                                spacing: Spacing.spacing8
+                                rightPadding: Spacing.spacing8
+
+                                Workspace3Apps {
+                                    id: workspace3Apps
+                                    monitorName: root.modelData.name
+                                }
+
+                                Rectangle {
+                                    width: 1
+                                    height: Spacing.spacing16
+                                    color: Colors.separatorColor
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+
+                        WorkspaceIndicator {
+                            monitorName: root.modelData.name
+                        }
                     }
 
                     Rectangle {
