@@ -2,6 +2,7 @@ import Quickshell.Hyprland
 import QtQuick
 import "../"
 import "../base"
+import "../animations"
 
 Row {
     id: root
@@ -34,8 +35,12 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
     }
 
-    Label {
-        text: root.activeWorkspaceId
+    SlideSwap {
+        contentKey: root.activeWorkspaceId
         anchors.verticalCenter: parent.verticalCenter
+        delegate: Label {
+            property var value
+            text: value ?? ""
+        }
     }
 }
