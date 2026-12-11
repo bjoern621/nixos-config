@@ -60,15 +60,50 @@ QtObject {
     property AutoCloseOnFocusLoss _focusLoss: AutoCloseOnFocusLoss {
         watch: root.watch
         armed: root.active
-        onLost: root.dismissed()
+        onLost: {
+            if (root._grab.active)
+                root._lossCheck.restart();
+            else
+                root.dismissed();
+        }
     }
+
+    // Switch away from focused window to empty workspace clears keyboard focus past grab (Hyprland rawWindowFocus(nullptr)).
+    // Overlay stays open across workspace switches, so that loss restarts grab.
+    // New grab hands keyboard focus back to first grabbed surface.
+    // Workspace event and wl_keyboard.leave arrive on separate sockets, in either order: check waits for both.
+    property real _workspaceSwitchedAt: 0
+    property Connections _workspaceSwitch: Connections {
+        target: Hyprland
+        function onFocusedWorkspaceChanged() {
+            root._workspaceSwitchedAt = Date.now();
+        }
+    }
+
+    property Timer _lossCheck: Timer {
+        interval: 100
+        onTriggered: {
+            if (root.watch.activeFocus || !root.active)
+                return;
+            if (Date.now() - root._workspaceSwitchedAt < 500) {
+                root._regrab = true;
+                root._regrab = false;
+            } else {
+                root.dismissed();
+            }
+        }
+    }
+
+    // Drops grab for one binding pass.
+    // Quickshell deletes grab without `cleared`, so no dismiss.
+    property bool _regrab: false
 
     // Grab waits for focus on map.
     // Grab active before map sets seat focus directly, so Hyprland's focus state keeps previous window.
     // Any other layer unmapping (volume OSD, toast) then restores that window's focus past the grab.
     property HyprlandFocusGrab _grab: HyprlandFocusGrab {
         windows: [root.hostWindow]
-        active: root.active && root._focused
+        active: root.active && root._focused && !root._regrab
         onCleared: root.dismissed()
     }
 }
