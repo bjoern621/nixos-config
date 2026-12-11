@@ -44,6 +44,7 @@ ShellRoot {
     ClipboardHistory {}
     EmojiPicker {}
     WindowSwitcher {}
+    SharePicker {}
     WallpaperChooser {}
     WallpaperPreview {}
     ThemeSwitcher {}
