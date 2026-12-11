@@ -35,11 +35,21 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
     }
 
+    // Width of widest ID (10, SUPER+0), so pill keeps its width on every switch.
+    Label {
+        id: widestId
+        text: "10"
+        visible: false
+    }
+
     SlideSwap {
+        width: widestId.implicitWidth
         contentKey: root.activeWorkspaceId
         anchors.verticalCenter: parent.verticalCenter
         delegate: Label {
             property var value
+            width: widestId.implicitWidth
+            horizontalAlignment: Text.AlignHCenter
             text: value ?? ""
         }
     }
