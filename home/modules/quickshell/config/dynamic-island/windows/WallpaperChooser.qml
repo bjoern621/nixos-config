@@ -92,9 +92,40 @@ Scope {
         return Math.sign(dist) * (widths + gaps);
     }
 
+    // Skips resolved paths, so a reread list resolves new wallpapers alone.
+    // A busy resolver calls this again once done.
     function resolveNextAccent() {
-        if (nextAccentIndex < wallpaperList.length)
-            accentResolver.resolve(wallpaperList[nextAccentIndex++]);
+        if (accentResolver.busy)
+            return;
+        while (nextAccentIndex < wallpaperList.length) {
+            const path = wallpaperList[nextAccentIndex++];
+            if (!(path in wallpaperAccents)) {
+                accentResolver.resolve(path);
+                return;
+            }
+        }
+    }
+
+    function selectPath(path) {
+        const i = wallpaperList.indexOf(path);
+        if (i >= 0)
+            moveSelection(i);
+    }
+
+    function replaceWallpaperList(list) {
+        if (list.join("\n") === wallpaperList.join("\n"))
+            return;
+        wallpaperList = list;
+        // Keeps the previewed card selected while the list shifts under it.
+        selectPath(Globals.wallpaperPath.toString().replace("file://", ""));
+        if (list.length > 0 && currentIndex >= list.length)
+            moveSelection(list.length - 1);
+
+        nextAccentIndex = 0;
+        resolveNextAccent();
+        labelBackdropProc.pending = list.filter(path => !(path in labelBackdrops));
+        if (labelBackdropProc.pending.length > 0)
+            labelBackdropProc.running = true;
     }
 
     function wallpaperName(path) {
@@ -111,14 +142,9 @@ Scope {
         originalWallpaper = Globals.wallpaperPath;
         Globals.wallpaperPreviewing = true;
 
-        // Find current wallpaper index
-        const currentPath = Globals.wallpaperPath.toString().replace("file://", "");
-        for (let i = 0; i < wallpaperList.length; i++) {
-            if (wallpaperList[i] === currentPath) {
-                moveSelection(i);
-                break;
-            }
-        }
+        selectPath(Globals.wallpaperPath.toString().replace("file://", ""));
+        // Strip shows last list until reread finishes.
+        listProc.running = true;
 
         // Switch to empty workspace to hide windows
         workspaceProc.command = ["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "name:wallpaper" })'];
@@ -193,36 +219,45 @@ Scope {
 
     Process {
         id: listProc
+
+        property var found: []
+
         command: ["bash", "-c", "ls -1 ~/.local/share/wallpapers/*.jpg ~/.local/share/wallpapers/*.png ~/.local/share/wallpapers/*.webp 2>/dev/null | sort"]
+        onRunningChanged: {
+            if (running)
+                found = [];
+        }
         stdout: SplitParser {
             onRead: data => {
                 const line = data.trim();
                 if (line.length > 0)
-                    chooserScope.wallpaperList.push(line);
+                    listProc.found.push(line);
             }
         }
-        onExited: {
-            chooserScope.wallpaperListChanged();
-            chooserScope.resolveNextAccent();
-            labelBackdropProc.running = true;
-        }
+        onExited: chooserScope.replaceWallpaperList(found)
     }
 
     Process {
         id: labelBackdropProc
 
         property var backdrops: ({})
+        // Paths without a backdrop yet.
+        property var pending: []
 
         // jpeg:size decodes the originals at a fraction of their size.
         // Crop on the 64x36 downscale covers the band under the center card.
-        command: ["bash", "-c", "for f; do echo \"$(magick -define jpeg:size=256x144 \"$f\" -resize 64x36! -crop 8x3+28+25 +repage -colorspace Gray -resize 1x1! -format '%[fx:mean]' info:) $f\"; done", "bash"].concat(chooserScope.wallpaperList)
+        command: ["bash", "-c", "for f; do echo \"$(magick -define jpeg:size=256x144 \"$f\" -resize 64x36! -crop 8x3+28+25 +repage -colorspace Gray -resize 1x1! -format '%[fx:mean]' info:) $f\"; done", "bash"].concat(pending)
+        onRunningChanged: {
+            if (running)
+                backdrops = {};
+        }
         stdout: SplitParser {
             onRead: data => {
                 const separator = data.indexOf(" ");
                 labelBackdropProc.backdrops[data.substring(separator + 1)] = parseFloat(data);
             }
         }
-        onExited: chooserScope.labelBackdrops = backdrops
+        onExited: chooserScope.labelBackdrops = Object.assign({}, chooserScope.labelBackdrops, backdrops)
     }
 
     WallpaperAccentResolver {
