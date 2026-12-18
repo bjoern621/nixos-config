@@ -2,7 +2,7 @@
 
 Face recognition for SDDM via [Howdy](https://github.com/boltgolt/howdy).
 Module config: [modules/howdy.nix](../modules/howdy.nix). PAM wiring:
-[modules/display-manager.nix](../modules/display-manager.nix).
+[modules/login-auth.nix](../modules/login-auth.nix).
 
 ## First-Time Setup
 

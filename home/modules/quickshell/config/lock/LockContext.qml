@@ -30,9 +30,10 @@ Scope {
 	// show.
 	property string attemptKind: ""
 
-	// Sentinel response sent for a passkey attempt. The PAM stack
-	// (modules/quickshell-lock.nix) routes it to pam_u2f, mirroring how the SDDM
-	// login encodes the same intent. Not a secret; the key still gates.
+	// Response for passkey attempt.
+	// PAM stack (modules/login-auth.nix) routes it to pam_u2f.
+	// SDDM login sends same token.
+	// No secret: key still gates.
 	readonly property string passkeySentinel: "__fido2_passkey__"
 
 	// Clear the failure text once the user starts typing again.
@@ -72,9 +73,9 @@ Scope {
 	PamContext {
 		id: pam
 
-		// Custom stack (modules/quickshell-lock.nix). Routes an empty password to
-		// howdy face recognition and a typed password to pam_unix, mirroring the
-		// SDDM login. configDirectory defaults to /etc/pam.d.
+		// Stack shared with SDDM login (modules/login-auth.nix).
+		// Routes empty password to howdy face recognition, typed password to pam_unix.
+		// configDirectory defaults to /etc/pam.d.
 		config: "quickshell-lock"
 
 		// pam_unix prompts once for the password. Send the typed text for a

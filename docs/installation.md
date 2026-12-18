@@ -256,7 +256,7 @@ Adding or changing a secret value follows the steps in [CLAUDE.md](../CLAUDE.md#
 
 ### Keyring auto-unlock without a typed password
 
-Modules: `modules/keyring.nix` and `modules/display-manager.nix`, on hosts that log in without typing the password.
+Modules: `modules/keyring.nix` and `modules/login-auth.nix`, on hosts that log in without typing the password.
 That covers face login (`modules/howdy.nix`) and SDDM autologin (`services.displayManager.autoLogin`).
 
 A typed password unlocks the GNOME Keyring at login.
@@ -269,7 +269,7 @@ A PAM session hook unlocks it with the login password sealed in the TPM.
 2. Reboot and confirm the hook ran:
 
     ```bash
-    journalctl -b -t sddm-keyring-tpm   # OK: keyring unlocked via TPM-sealed password
+    journalctl -b -t login-keyring-tpm   # OK: keyring unlocked via TPM-sealed password
     ```
 
 3. Check which keyrings exist:

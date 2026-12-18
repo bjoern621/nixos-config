@@ -17,7 +17,7 @@ Rectangle {
 
     // Sentinel "password" the passkey button sends. SDDM only forwards a password
     // string to PAM, so this token is how the FIDO2-key intent is encoded; the
-    // sddm PAM stack (modules/display-manager.nix) routes it to pam_u2f. It is
+    // sddm PAM stack (modules/login-auth.nix) routes it to pam_u2f. It is
     // not a secret and authenticates nothing on its own; the key still gates.
     readonly property string passkeySentinel: "__fido2_passkey__"
 

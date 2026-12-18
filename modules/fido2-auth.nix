@@ -30,10 +30,9 @@ in
   # falls through to the next method ("insert on demand").
   #
   # Enabling this globally adds the rule to the generated stacks for sudo, login,
-  # su, polkit and similar services. The SDDM login (modules/display-manager.nix)
-  # and the Quickshell session lock (modules/quickshell-lock.nix) override their
-  # PAM text with lib.mkForce, so the rule is spliced into those stacks by hand;
-  # both read the same package path and authfile from this option.
+  # su, polkit and similar services.
+  # Login and session lock stacks (modules/login-auth.nix) replace their PAM text with lib.mkForce.
+  # They splice pam_u2f in by hand, reading package path and authfile from this option.
   security.pam.u2f = {
     enable = true;
     control = "sufficient";

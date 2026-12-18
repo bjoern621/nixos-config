@@ -10,7 +10,7 @@ later.
 ## Solution
 
 Seal the login password inside the TPM. After a successful face login a PAM
-session helper ([modules/display-manager.nix](../modules/display-manager.nix))
+session helper ([modules/login-auth.nix](../modules/login-auth.nix))
 decrypts it and pipes it to `gnome-keyring-daemon --replace --unlock`.
 `--replace` takes over from the daemon `pam_gnome_keyring` started, so one daemon owns the keyring files.
 
@@ -28,7 +28,7 @@ Missing files → helper logs a reason and exits 0 (never blocks login).
 ## One-Time Setup
 
 `tss` group membership is required (configured for `bjoern` in
-[modules/display-manager.nix](../modules/display-manager.nix)). Verify:
+[modules/login-auth.nix](../modules/login-auth.nix)). Verify:
 `id -nG | tr ' ' '\n' | grep tss`.
 
 Run as your normal user (NOT root). Two phases so a failed seal doesn't wipe
@@ -76,13 +76,13 @@ After Phase 2, `ls "$TPM_DIR"` should show exactly `key.pub`, `key.priv`,
 After the next face login:
 
 ```bash
-journalctl -b -t sddm-keyring-tpm
+journalctl -b -t login-keyring-tpm
 ```
 
 Expected on success:
 
 ```
-sddm-keyring-tpm: OK: keyring unlocked via TPM-sealed password
+login-keyring-tpm: OK: keyring unlocked via TPM-sealed password
 ```
 
 Failures are tagged `FAIL: <reason>` and explain which step broke (missing
@@ -111,4 +111,4 @@ The blob stores a fixed string. After `passwd`, re-run the
 | `tpm2_createprimary: ... permission denied`       | Not in `tss` group, or `/dev/tpmrm0` missing. Reboot after rebuild, check `id`. |
 | `tpm2_load: ...`                                  | Key files don't match this TPM (e.g. firmware reset, restored backup). Re-seal. |
 | `gnome-keyring-daemon --unlock: ...`              | Stored password no longer matches login password. Re-seal.                      |
-| No `sddm-keyring-tpm` lines at all in the journal | PAM session hook didn't run; check `journalctl -b _COMM=sddm-helper`.           |
+| No `login-keyring-tpm` lines at all in the journal | PAM session hook didn't run; check `journalctl -b _COMM=sddm-helper`.           |
