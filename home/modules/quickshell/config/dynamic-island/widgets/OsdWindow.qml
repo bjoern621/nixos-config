@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Wayland._WlrLayerShell
 import "../"
 import "../base"
 
@@ -23,6 +24,10 @@ PanelWindow {
     readonly property int visibleMs: 2000
 
     visible: false
+
+    // Own namespace for above_lock rule in layerrules.lua.
+    // Session lock hides every other layer, OSD included.
+    WlrLayershell.namespace: "quickshell-osd"
 
     anchors {
         top: true
