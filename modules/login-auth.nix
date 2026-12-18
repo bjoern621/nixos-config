@@ -7,7 +7,7 @@
 
 # PAM stacks for password, face and passkey login.
 # SDDM login (modules/display-manager.nix) and Quickshell session lock (modules/quickshell-lock.nix) declare one service each.
-# Both screens send same responses (modules/sddm-theme/theme/Main.qml, home/modules/quickshell/config/lock/LockContext.qml).
+# Both screens send same responses (modules/sddm-theme/theme/Main.qml, home/modules/quickshell/config/lock/AuthContext.qml).
 
 let
   cfg = config.security.loginAuth;
@@ -21,7 +21,7 @@ let
     [ -z "$password" ]
   '';
 
-  # Exits 0 when authtok equals passkey sentinel (LockContext.qml passkeySentinel), 1 otherwise.
+  # Exits 0 when authtok equals passkey sentinel (AuthContext.qml passkeySentinel), 1 otherwise.
   # Routes passkey attempt to pam_u2f.
   # Token is no secret and authenticates nothing alone: key still gates.
   isPasskeyToken = pkgs.writeShellScript "login-is-passkey-token" ''

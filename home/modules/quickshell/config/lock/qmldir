@@ -9,5 +9,6 @@ FadeBehavior 1.0 FadeBehavior.qml
 SquishBehavior 1.0 SquishBehavior.qml
 
 LoginPanel 1.0 LoginPanel.qml
-LockContext 1.0 LockContext.qml
+AuthContext 1.0 AuthContext.qml
 LockSurface 1.0 LockSurface.qml
+LockScreens 1.0 LockScreens.qml

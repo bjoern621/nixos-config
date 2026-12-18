@@ -3,28 +3,20 @@ import Quickshell
 import Quickshell.Wayland
 import "."
 
-// Lock surface, rendered once per screen. The visual face is the shared
-// LoginPanel, also used by the SDDM login theme (modules/sddm-theme/theme/
-// Main.qml). Authentication is delegated to the shared LockContext, so the
-// login look is reused without reusing the login logic.
+// Login panel surface, rendered once per screen on session lock and greeter.
+// Authentication goes through the shared AuthContext.
 Rectangle {
 	id: root
 
-	required property LockContext context
+	required property AuthContext context
 
 	color: Colors.background
 
-	// The lock runs under Hyprland (eDP-1 at scale 2, home/modules/hyprland/
-	// monitors.nix) but the SDDM login theme runs under kwin, which renders the
-	// same fixed px values at a different per-output scale. Left uncompensated,
-	// every element on the lock appears 2/1.6 = 1.25x larger than on the greeter.
-	// Match the greeter by scaling the panel content so each design unit lands on
-	// the same number of physical pixels as SDDM, on every monitor.
-	//
-	// greeterScale: the scale kwin auto-picks for the greeter on each output,
-	// persisted in /var/lib/sddm/.config/kwinoutputconfig.json. Unlisted outputs
-	// fall back to the surface's own scale, which leaves the content unscaled.
-	readonly property real greeterScale: {
+	// Physical px per design unit, per output.
+	// Hyprland runs eDP-1 at scale 2 (home/modules/hyprland/monitors.lua).
+	// Panel sizes assume 1.6 physical px per unit there.
+	// Unlisted outputs take the surface's own scale, leaving content unscaled.
+	readonly property real designScale: {
 		switch (Screen.name) {
 		case "eDP-1":
 			return 1.6;
@@ -32,14 +24,14 @@ Rectangle {
 			return Screen.devicePixelRatio;
 		}
 	}
-	readonly property real uiScale: greeterScale / Screen.devicePixelRatio
+	readonly property real uiScale: designScale / Screen.devicePixelRatio
 
 	LoginPanel {
 		id: panel
 		anchors.fill: parent
 		contentScale: root.uiScale
 
-		userName: Quickshell.env("USER") || "Benutzer"
+		userName: root.context.user || "Benutzer"
 		loading: root.context.unlockInProgress
 		loadingMessage: root.context.attemptKind === "face" ? "Gesicht wird erkannt…"
 			: root.context.attemptKind === "passkey" ? "Sicherheitsschlüssel…"

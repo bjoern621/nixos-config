@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Io
 
 // Session lock entry point. Runs as a resident process (systemd user service
@@ -26,31 +25,23 @@ ShellRoot {
 	}
 
 	// Shared state across every per-screen lock surface.
-	LockContext {
+	AuthContext {
 		id: lockContext
 
 		// Release the lock and stay resident for the next cycle. Setting locked
 		// false destroys the surfaces; the process keeps running so the next lock
 		// is an instant state flip rather than a cold start.
-		onUnlocked: {
+		onSucceeded: {
 			lock.locked = false;
 			root.applyUsbPolicy("unlocked");
 		}
 	}
 
-	WlSessionLock {
+	// Idle until an IPC lock call arrives.
+	LockScreens {
 		id: lock
-
-		// Idle until an IPC lock call arrives. While false, no WlSessionLockSurface
-		// is instantiated, so there is nothing for the compositor to composite.
+		context: lockContext
 		locked: false
-
-		WlSessionLockSurface {
-			LockSurface {
-				anchors.fill: parent
-				context: lockContext
-			}
-		}
 	}
 
 	// Lock trigger. The `quickshell-lock` command runs
