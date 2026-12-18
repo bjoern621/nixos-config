@@ -251,6 +251,11 @@ Item {
                     font.family: Typography.fontFamily
                     color: Colors.textColor
                     echoMode: TextInput.Password
+                    // Defaults come from Qt platform theme.
+                    // Lock runs under gtk3 (U+2022 "•", GTK hint timeout), SDDM under none (U+25CF "●").
+                    // Pinned so both hosts draw same mask.
+                    passwordCharacter: "●"
+                    passwordMaskDelay: 0
                     inputMethodHints: Qt.ImhSensitiveData
                     focus: true
                     clip: true
