@@ -14,8 +14,8 @@
 # -p persists rule. Without it authorization dies on next daemon restart.
 #
 # YubiKeys (modules/fido2-auth.nix) need same one-time allow-device -p, unless
-# connected during seeding. Blocked key makes SDDM passkey path find no device and
-# fall through; password and face still work.
+# connected during seeding. Blocked key leaves login passkey path without device.
+# Password and face still work.
 {
   services.usbguard = {
     enable = true;

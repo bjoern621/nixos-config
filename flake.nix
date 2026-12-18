@@ -25,14 +25,13 @@
       qs = quickshell.packages.x86_64-linux.default;
       qt = pkgs.qt6.qtdeclarative;
       qt5compat = pkgs.qt6.qt5compat;
-      sddm = pkgs.kdePackages.sddm.unwrapped;
     in
     {
       devShells.x86_64-linux.default = pkgs.mkShell {
         # Allows qmlls (and the VS Code qt-qml extension) to resolve Qt and Quickshell imports.
         # Without this, qmlls only searches standard FHS paths which don't exist on NixOS,
         # resulting in "unknown module" errors for every Qt import.
-        QML_IMPORT_PATH = "${qt}/lib/qt-6/qml:${qs}/lib/qt-6/qml:${qt5compat}/lib/qt-6/qml:${sddm}/lib/qt-6/qml";
+        QML_IMPORT_PATH = "${qt}/lib/qt-6/qml:${qs}/lib/qt-6/qml:${qt5compat}/lib/qt-6/qml";
 
         packages = with pkgs; [
           # Python + packages for runtime deps e.g. spotify_api.py
@@ -55,7 +54,6 @@
           qt
           qs
           qt5compat
-          sddm
 
           # Lua for Hyprland config files (Hyprland embeds Lua 5.5)
           lua5_5 # luac -p syntax check

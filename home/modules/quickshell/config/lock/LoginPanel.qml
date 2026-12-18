@@ -1,12 +1,12 @@
 import QtQuick
 import "."
 
-// Shared visual face for the login/lock screen: solid background-agnostic
-// content with a webOS-style analog clock, German date, and a centered password
-// pill with an overflowing face-unlock button. Used by both the SDDM login theme
-// (modules/sddm-theme/theme/Main.qml) and the Quickshell session lock
-// (LockSurface.qml). It carries no authentication logic; the host wires the
-// displayed state in through properties and reacts to the signals below.
+// Login and lock screen content, on any background.
+// Shows webOS-style analog clock, German date and centered password pill.
+// Face login button overhangs pill edge.
+// LockSurface.qml shows it on session lock and greeter.
+// Panel holds no authentication logic.
+// Host drives displayed state through properties and reacts to signals below.
 Item {
     id: panel
 
@@ -15,10 +15,8 @@ Item {
     readonly property int inputHeight: 48
     readonly property int faceButtonSize: inputHeight
 
-    // Scale applied to the laid-out content. The SDDM theme renders at the
-    // compositor's native scale and leaves this at 1; the lock compensates for
-    // Hyprland's output scale so both render at the same physical size (see
-    // LockSurface.qml).
+    // Scale applied to laid-out content.
+    // LockSurface.qml sets it per output for same physical size on every scale.
     property real contentScale: 1
 
     // Displayed state, driven by the host's auth backend.
@@ -252,7 +250,7 @@ Item {
                     color: Colors.textColor
                     echoMode: TextInput.Password
                     // Defaults come from Qt platform theme.
-                    // Lock runs under gtk3 (U+2022 "•", GTK hint timeout), SDDM under none (U+25CF "●").
+                    // Lock runs under gtk3 (U+2022 "•", GTK hint timeout), greeter under none (U+25CF "●").
                     // Pinned so both hosts draw same mask.
                     passwordCharacter: "●"
                     passwordMaskDelay: 0

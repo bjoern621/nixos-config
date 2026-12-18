@@ -37,7 +37,7 @@ in
     enable = true;
     control = "sufficient";
     settings = {
-      # Central authfile readable by root-run services (sudo, the SDDM greeter)
+      # Central authfile readable by root-run services (sudo, greetd)
       # and by the user-run lock. It holds only public credentials, so it is not
       # secret. Touch-only: no pinverification, so a tap is enough.
       authfile = "/etc/u2f-mappings";

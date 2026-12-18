@@ -1,88 +1,128 @@
 {
+  inputs,
   config,
   lib,
   pkgs,
   ...
 }:
 
+# Login screen.
+# greetd runs Hyprland of its own as user `greeter`, with Quickshell greeter (home/modules/quickshell/config/greeter.qml) inside.
+# Greeter shows session-lock panel and user session's volume and brightness OSDs.
+# Login authenticates through security.loginAuth (modules/login-auth.nix).
+
 let
-  # Shared visual face (LoginPanel.qml) and design tokens live in the Quickshell
-  # lock config and are the single source of truth. They are copied into the SDDM
-  # theme at build time so the login screen and the session lock stay identical.
-  # See home/modules/quickshell/config/lock/LoginPanel.qml.
-  lockShared = ../home/modules/quickshell/config/lock;
+  system = pkgs.stdenv.hostPlatform.system;
+  hyprland = config.programs.hyprland.package;
+  quickshell = inputs.quickshell.packages.${system}.default;
+  volumeStep = import ../home/modules/hyprland/volume-step.nix { inherit pkgs; };
 
-  sddm-beach-theme = pkgs.stdenvNoCC.mkDerivation {
-    pname = "sddm-beach-theme";
-    version = "1.0";
-    src = ./sddm-theme/theme;
-    dontBuild = true;
-    installPhase = ''
-      themeDir="$out/share/sddm/themes/beach-clock"
-      mkdir -p "$themeDir"
+  # Greeter offers this account alone.
+  loginUser = "bjoern";
 
-      # Theme-specific files: Main.qml, Globals.qml, qmldir, metadata.desktop, theme.conf.
-      cp -r $src/* "$themeDir/"
+  # Starts services.displayManager.defaultSession, for greeter login and autologin alike.
+  # Desktop file keeps command (uwsm start ...) in step with programs.hyprland.
+  startSession = pkgs.writeShellScript "login-session" ''
+    exec /bin/sh -c "$(${pkgs.gnused}/bin/sed -n 's/^Exec=//p' ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions/${config.services.displayManager.defaultSession}.desktop)"
+  '';
 
-      # Shared face and design tokens from the lock config.
-      install -m644 \
-        ${lockShared}/LoginPanel.qml \
-        ${lockShared}/Colors.qml \
-        ${lockShared}/Typography.qml \
-        ${lockShared}/Spacing.qml \
-        ${lockShared}/Label.qml \
-        ${lockShared}/TintedIcon.qml \
-        ${lockShared}/Spinner.qml \
-        ${lockShared}/FadeBehavior.qml \
-        ${lockShared}/SquishBehavior.qml \
-        "$themeDir/"
-      cp -r ${lockShared}/icons "$themeDir/"
-    '';
-  };
+  # greeter.qml imports lock and island trees by relative path.
+  # Import outside config root fails.
+  # All three get copied into one root.
+  qsConfig = ../home/modules/quickshell/config;
+  greeterConfig = pkgs.runCommand "quickshell-greeter-config" { } ''
+    mkdir $out
+    cp ${qsConfig + "/greeter.qml"} $out/greeter.qml
+    cp -r ${qsConfig + "/lock"} $out/lock
+    cp -r ${qsConfig + "/dynamic-island"} $out/dynamic-island
+  '';
 
+  # Ends greeter Hyprland once Quickshell exits.
+  # greeter.qml exits Hyprland itself after launch, while session lock still covers screen.
+  # This line covers crash.
+  # greetd then exits with error.
+  # systemd restarts it.
+  greeterShell = pkgs.writeShellScript "greeter-shell" ''
+    quickshell -p ${greeterConfig}/greeter.qml
+    hyprctl dispatch 'hl.dsp.exit()'
+  '';
+
+  # Shared with user session: monitor layout, keyboard, cursor, media and brightness keys, OSD over session lock.
+  # Lid bind of monitors.lua calls edp-refresh-rate, absent here: refresh rate stays at value read on start.
+  greeterHyprlandConfig = pkgs.writeText "greeter-hyprland.lua" ''
+    dofile("${../home/modules/hyprland/monitors.lua}")
+    dofile("${../home/modules/hyprland/settings/input.lua}")
+    dofile("${../home/modules/hyprland/mouse-cursor.lua}")
+    dofile("${../home/modules/hyprland/media-keys.lua}")
+    dofile("${../home/modules/hyprland/brightness-keys.lua}")
+    dofile("${../home/modules/hyprland/no_update_notice.lua}")
+    dofile("${../home/modules/quickshell/layerrules.lua}")
+
+    -- Watchdog warning: greetd starts Hyprland without start-hyprland.
+    hl.config({
+        misc = {
+            disable_hyprland_logo = true,
+            disable_splash_rendering = true,
+            disable_watchdog_warning = true,
+            background_color = "0x000000",
+        },
+    })
+
+    hl.on("hyprland.start", function()
+        hl.exec_cmd("${greeterShell}")
+    end)
+  '';
+
+  # Binds and Quickshell inherit this environment from Hyprland.
+  # Home of `greeter` (/var/empty) stays read-only.
+  # Writable XDG dirs live in runtime dir.
+  greeterSession = pkgs.writeShellScript "greeter-session" ''
+    export PATH=${
+      lib.makeBinPath [
+        hyprland
+        quickshell
+        volumeStep
+        pkgs.brightnessctl
+        pkgs.playerctl
+        pkgs.wireplumber
+      ]
+    }:$PATH
+    export XDG_CACHE_HOME=$XDG_RUNTIME_DIR/cache
+    export XDG_DATA_HOME=$XDG_RUNTIME_DIR/data
+    export XDG_STATE_HOME=$XDG_RUNTIME_DIR/state
+    export GREETER_USER=${loginUser}
+    export GREETER_SESSION=${startSession}
+    exec Hyprland -c ${greeterHyprlandConfig}
+  '';
 in
 {
-  services.displayManager.enable = true;
-  services.displayManager.sddm = {
+  imports = [ ./login-auth.nix ];
+
+  services.displayManager.defaultSession = lib.mkDefault "hyprland-uwsm";
+
+  services.greetd = {
     enable = true;
-    wayland.enable = true;
-    wayland.compositor = "kwin";
-    theme = "beach-clock";
-    extraPackages = with pkgs.kdePackages; [
-      qt5compat
-      pkgs.bibata-cursors
-    ];
-    settings.Theme = {
-      CursorTheme = "Bibata-Modern-Ice";
-      CursorSize = 24;
+    settings = {
+      default_session.command = toString greeterSession;
+      initial_session = lib.mkIf config.services.displayManager.autoLogin.enable {
+        user = config.services.displayManager.autoLogin.user;
+        command = toString startSession;
+      };
     };
   };
 
-  # Weston (SDDM's Wayland compositor) doesn't read SDDM's Theme block, so
-  # export the cursor here too.
-  systemd.services.display-manager.environment = {
-    XCURSOR_THEME = "Bibata-Modern-Ice";
-    XCURSOR_SIZE = "24";
-  };
+  # greetd exits with error when greeter exits without starting a session.
+  # Module option restarts on success alone.
+  # Autologin runs on first greetd start of a boot alone (runfile /run/greetd.run).
+  services.greetd.restart = false;
+  systemd.services.greetd.serviceConfig.Restart = "always";
 
-  environment.systemPackages = [
-    sddm-beach-theme
-    pkgs.bibata-cursors
-  ];
+  # Login session.
+  security.loginAuth.services.greetd.startsSession = true;
 
-  imports = [ ./login-auth.nix ];
-  security.loginAuth.services.sddm.startsSession = true;
+  # Greeter session: greetd skips auth, runs account and session.
+  # pam_systemd registers it with logind, which starts user manager of `greeter` with PipeWire.
+  security.pam.services.greetd-greeter.startSession = true;
 
-  # Clear SDDM's QML cache so theme changes apply, and disable KWin's
-  # shakecursor effect for the sddm user.
-  system.activationScripts.sddm-clear-cache = ''
-        rm -rf /var/lib/sddm/.cache/sddm-greeter-qt6/qmlcache
-
-        mkdir -p /var/lib/sddm/.config
-        cat <<EOF > /var/lib/sddm/.config/kwinrc
-    [Plugins]
-    shakecursorEnabled=false
-    EOF
-        chown -R sddm: /var/lib/sddm/.config
-  '';
+  environment.systemPackages = [ pkgs.bibata-cursors ];
 }

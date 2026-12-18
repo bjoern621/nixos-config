@@ -57,7 +57,7 @@ In the installer:
    Choose the password you will log in with.
    Hosts that unlock the keyring from the TPM seal this password later.
 3. **Desktop:** No desktop.
-   The flake configuration brings Hyprland and SDDM itself.
+   The flake configuration brings Hyprland and greetd itself.
 4. **Partitions:** Erase disk.
    Tick **Encrypt system** on hosts that import `modules/tpm-luks.nix`, and store the passphrase in Bitwarden.
    It stays the fallback when the TPM refuses to unlock.
@@ -108,7 +108,7 @@ The real file never goes into git.
 ### 6. Unlock the git-crypt files
 
 Desktop hosts only.
-The Icons8 SVGs of Quickshell and the SDDM theme sit encrypted in the repository.
+The Icons8 SVGs of Quickshell sit encrypted in the repository.
 A build from a locked clone deploys them as ciphertext, which Quickshell logs as `Unsupported image format`.
 
 ```bash
@@ -257,7 +257,7 @@ Adding or changing a secret value follows the steps in [CLAUDE.md](../CLAUDE.md#
 ### Keyring auto-unlock without a typed password
 
 Modules: `modules/keyring.nix` and `modules/login-auth.nix`, on hosts that log in without typing the password.
-That covers face login (`modules/howdy.nix`) and SDDM autologin (`services.displayManager.autoLogin`).
+That covers face login (`modules/howdy.nix`) and greetd autologin (`services.displayManager.autoLogin`).
 
 A typed password unlocks the GNOME Keyring at login.
 Face login and autologin supply none, so apps would prompt for the keyring later.

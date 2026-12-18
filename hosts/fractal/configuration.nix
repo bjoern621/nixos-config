@@ -91,7 +91,6 @@
     enable = true;
     user = "bjoern";
   };
-  services.displayManager.defaultSession = "hyprland-uwsm";
 
   networking.networkmanager.enable = true;
 

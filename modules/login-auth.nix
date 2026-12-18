@@ -6,8 +6,8 @@
 }:
 
 # PAM stacks for password, face and passkey login.
-# SDDM login (modules/display-manager.nix) and Quickshell session lock (modules/quickshell-lock.nix) declare one service each.
-# Both screens send same responses (modules/sddm-theme/theme/Main.qml, home/modules/quickshell/config/lock/AuthContext.qml).
+# greetd login (modules/display-manager.nix) and Quickshell session lock (modules/quickshell-lock.nix) declare one service each.
+# Both screens send same responses through home/modules/quickshell/config/lock/AuthContext.qml.
 
 let
   cfg = config.security.loginAuth;
@@ -37,7 +37,7 @@ let
     log() { ${pkgs.util-linux}/bin/logger -t "$TAG" -- "$1"; }
     fail() { log "FAIL: $1"; exit 0; }  # exit 0: never block login
 
-    # Path keeps `sddm` name: sealed files of existing setups live there.
+    # Path keeps `sddm` name of earlier display manager: sealed files of existing setups live there.
     TPM_DIR="''${XDG_DATA_HOME:-$HOME/.local/share}/sddm/keyring-tpm"
     if [ ! -d "$TPM_DIR" ]; then
       fail "$TPM_DIR missing. See docs/keyring-auto-unlock.md to seal login password into TPM."
@@ -81,6 +81,14 @@ let
   pamUnix = "${pkgs.linux-pam}/lib/security/pam_unix.so";
   pamExec = "${pkgs.linux-pam}/lib/security/pam_exec.so";
   pamPermit = "${pkgs.linux-pam}/lib/security/pam_permit.so";
+  pamEnv = "${pkgs.linux-pam}/lib/security/pam_env.so";
+
+  # Read by pam_env before pam_systemd registers session.
+  # greetd passes no session type for autologin (initial_session).
+  # logind would record tty without it.
+  waylandSessionEnv = pkgs.writeText "login-wayland-session-env" ''
+    XDG_SESSION_TYPE DEFAULT=wayland
+  '';
   pamGnomeKeyring = "${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so";
   pamU2f = "${pkgs.pam_u2f}/lib/security/pam_u2f.so";
   u2fAuthfile = config.security.pam.u2f.settings.authfile;
@@ -138,6 +146,7 @@ let
       ''
         account   include   login
         password  substack  login
+        session   required  ${pamEnv} conffile=${waylandSessionEnv} readenv=0
         session   include   login
         session   optional  ${pamExec} seteuid quiet ${unlockKeyringTpm}
       ''
@@ -155,7 +164,7 @@ in
         options.startsSession = lib.mkOption {
           type = lib.types.bool;
           default = false;
-          description = "Opens login session: unlocks GNOME Keyring, runs login account and session rules.";
+          description = "Opens Wayland login session: unlocks GNOME Keyring, runs login account and session rules.";
         };
       }
     );

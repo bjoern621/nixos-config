@@ -14,7 +14,8 @@ session helper ([modules/login-auth.nix](../modules/login-auth.nix))
 decrypts it and pipes it to `gnome-keyring-daemon --replace --unlock`.
 `--replace` takes over from the daemon `pam_gnome_keyring` started, so one daemon owns the keyring files.
 
-Files live in `${XDG_DATA_HOME:-~/.local/share}/sddm/keyring-tpm/`:
+Files live in `${XDG_DATA_HOME:-~/.local/share}/sddm/keyring-tpm/`.
+The folder keeps the name of the earlier display manager, SDDM, since existing setups sealed their files there.
 
 ```
 ~/.local/share/sddm/keyring-tpm/
@@ -111,4 +112,4 @@ The blob stores a fixed string. After `passwd`, re-run the
 | `tpm2_createprimary: ... permission denied`       | Not in `tss` group, or `/dev/tpmrm0` missing. Reboot after rebuild, check `id`. |
 | `tpm2_load: ...`                                  | Key files don't match this TPM (e.g. firmware reset, restored backup). Re-seal. |
 | `gnome-keyring-daemon --unlock: ...`              | Stored password no longer matches login password. Re-seal.                      |
-| No `login-keyring-tpm` lines at all in the journal | PAM session hook didn't run; check `journalctl -b _COMM=sddm-helper`.           |
+| No `login-keyring-tpm` lines at all in the journal | PAM session hook didn't run; check `journalctl -b -u greetd`.                   |

@@ -18,7 +18,7 @@
   programs.seahorse.enable = true;
 
   # pam_gnome_keyring will attempt to automatically unlock the user’s default Gnome keyring upon login.
-  # Applied to the login PAM service which SDDM substacks for session management.
+  # Applied to login PAM service, which greetd login (modules/login-auth.nix) includes for session.
   security.pam.services.login.enableGnomeKeyring = true;
 
   programs.gnupg.agent = {

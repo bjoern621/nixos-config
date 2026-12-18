@@ -1,6 +1,6 @@
 # Howdy Face Login
 
-Face recognition for SDDM via [Howdy](https://github.com/boltgolt/howdy).
+Face recognition for login screen and session lock via [Howdy](https://github.com/boltgolt/howdy).
 Module config: [modules/howdy.nix](../modules/howdy.nix). PAM wiring:
 [modules/login-auth.nix](../modules/login-auth.nix).
 
@@ -34,5 +34,5 @@ enrolled encodings.
 ### 3. Test
 
 Lock the session with `loginctl lock-session` and click the face icon at
-the SDDM prompt without typing anything. The session unlocks within ~1s
+the lock screen prompt without typing anything. The session unlocks within ~1s
 under good lighting.
