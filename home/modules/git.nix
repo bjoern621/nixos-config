@@ -38,7 +38,7 @@
 
       # `git nuke` resets the repository to its last commit.
       # It undoes edits and deletes untracked files.
-      # Ignored files such as `target/` stay.
+      # Ignored files stay.
       alias.nuke = "!git reset --hard && git clean -fd";
     };
 
