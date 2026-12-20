@@ -1,14 +1,5 @@
 { pkgs, lib, ... }:
 
-let
-  # Agent worktrees and personal agent notes stay out of every repository.
-  agentFiles = [
-    "**/.claude/settings.local.json"
-    "**/.claude/worktrees/"
-    "**/CLAUDE.md"
-    "**/CLAUDE.local.md"
-  ];
-in
 {
   # https://nixos.wiki/wiki/Git
 
@@ -46,14 +37,18 @@ in
       credential."https://github.com".username = "bjoern621";
 
       # `git nuke` resets the repository to its last commit.
-      # It undoes edits and deletes untracked and ignored files such as `target/`.
-      # Each -e keeps one agent file that -x would delete.
-      alias.nuke =
-        "!git reset --hard && git clean -fdx "
-        + lib.concatMapStringsSep " " (f: "-e ${lib.escapeShellArg f}") agentFiles;
+      # It undoes edits and deletes untracked files.
+      # Ignored files such as `target/` stay.
+      alias.nuke = "!git reset --hard && git clean -fd";
     };
 
-    ignores = agentFiles;
+    # Agent worktrees and personal agent notes stay out of every repository.
+    ignores = [
+      "**/.claude/settings.local.json"
+      "**/.claude/worktrees/"
+      "**/CLAUDE.md"
+      "**/CLAUDE.local.md"
+    ];
 
     # Author email per forge.
     # No per-repo setup on clone.
