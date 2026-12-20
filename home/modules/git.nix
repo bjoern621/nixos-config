@@ -45,8 +45,9 @@ in
       # Pinned name skips picker.
       credential."https://github.com".username = "bjoern621";
 
-      # Drops every change since the last commit, ignored build output included.
-      # -x would delete the ignored agent files as well, so -e keeps them.
+      # `git nuke` resets the repository to its last commit.
+      # It undoes edits and deletes untracked and ignored files such as `target/`.
+      # Each -e keeps one agent file that -x would delete.
       alias.nuke =
         "!git reset --hard && git clean -fdx "
         + lib.concatMapStringsSep " " (f: "-e ${lib.escapeShellArg f}") agentFiles;
