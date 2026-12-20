@@ -1,5 +1,14 @@
 { pkgs, lib, ... }:
 
+let
+  # Agent worktrees and personal agent notes stay out of every repository.
+  agentFiles = [
+    "**/.claude/settings.local.json"
+    "**/.claude/worktrees/"
+    "**/CLAUDE.md"
+    "**/CLAUDE.local.md"
+  ];
+in
 {
   # https://nixos.wiki/wiki/Git
 
@@ -35,15 +44,15 @@
       # e.g. `x-access-token` from token-in-URL clone.
       # Pinned name skips picker.
       credential."https://github.com".username = "bjoern621";
+
+      # Drops every change since the last commit, ignored build output included.
+      # -x would delete the ignored agent files as well, so -e keeps them.
+      alias.nuke =
+        "!git reset --hard && git clean -fdx "
+        + lib.concatMapStringsSep " " (f: "-e ${lib.escapeShellArg f}") agentFiles;
     };
 
-    # Agent worktrees and personal agent notes stay out of every repository.
-    ignores = [
-      "**/.claude/settings.local.json"
-      "**/.claude/worktrees/"
-      "**/CLAUDE.md"
-      "**/CLAUDE.local.md"
-    ];
+    ignores = agentFiles;
 
     # Author email per forge.
     # No per-repo setup on clone.
