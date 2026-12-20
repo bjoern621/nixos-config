@@ -60,16 +60,43 @@ let
       '.statusLine = { type: "command", command: $cmd }' "$settings" > "$tmp"
     mv "$tmp" "$settings"
   '';
-in
-{
+
   # claude-code ships as native binary, so installing it puts no node on PATH.
   # Plugin hooks exec `node` (caveman UserPromptSubmit tracker) and die without it.
   # Wrapper reaches claude and every process it spawns, global nodejs not needed.
+  claude = customLib.wrapWithPrivateDeps pkgs.claude-code {
+    bin = "claude";
+    binDeps = [ pkgs.nodejs ];
+  };
+
+  headroomPort = 8787;
+
+  # Beacon uploads session summaries by default.
+  # Update check asks PyPI, nixpkgs pins version anyway.
+  headroom = customLib.wrapWithPrivateDeps pkgs.headroom {
+    env = {
+      HEADROOM_BEACON = "off";
+      HEADROOM_UPDATE_CHECK = "off";
+    };
+  };
+
+  # Opt-in: Claude Code drops Remote Control behind any custom ANTHROPIC_BASE_URL.
+  # Plain `claude` and VS Code extension stay direct.
+  # Custom base URL also turns off deferred tool schemas, ENABLE_TOOL_SEARCH turns them back on.
+  claudeHeadroom = pkgs.writeShellApplication {
+    name = "claude-headroom";
+    text = ''
+      export ANTHROPIC_BASE_URL=http://127.0.0.1:${toString headroomPort}
+      export ENABLE_TOOL_SEARCH=true
+      exec ${claude}/bin/claude "$@"
+    '';
+  };
+in
+{
   home.packages = [
-    (customLib.wrapWithPrivateDeps pkgs.claude-code {
-      bin = "claude";
-      binDeps = [ pkgs.nodejs ];
-    })
+    claude
+    claudeHeadroom
+    headroom
 
     # MCP server for Grafana. Claude spawns it by bare command name, so it sits on PATH.
     pkgs.mcp-grafana
@@ -77,6 +104,19 @@ in
     # `glab mcp serve` hands Claude the self-hosted GitLab: merge requests, notes and pipelines.
     pkgs.glab
   ];
+
+  # Compression proxy for `claude-headroom`.
+  # Starts without network: upstream probe feeds only /readyz.
+  # Kompress model downloads from Hugging Face in background after port binds.
+  systemd.user.services.headroom-proxy = {
+    Unit.Description = "Headroom context compression proxy for Claude Code";
+    Service = {
+      ExecStart = "${headroom}/bin/headroom proxy --host 127.0.0.1 --port ${toString headroomPort}";
+      Restart = "always";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
 
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${seedSettings} $HOME/.claude/settings.json
