@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   customLib,
@@ -48,18 +49,39 @@ let
     '';
   };
 
-  # Claude Code writes settings.json itself, so a store symlink would fail with EROFS.
-  # Seed instead: patch statusLine, leave the rest to the app.
-  seedSettings = pkgs.writeShellScript "claude-seed-settings" ''
+  # Claude Code writes its JSON files itself, so a store symlink would fail with EROFS.
+  # Seed instead: patch declared keys, leave the rest to the app.
+  # Args: file, then jq arguments.
+  patchJson = pkgs.writeShellScript "claude-patch-json" ''
     set -euo pipefail
-    settings="$1"
-    mkdir -p "$(dirname "$settings")"
-    [ -e "$settings" ] || echo '{}' > "$settings"
-    tmp="$(mktemp)"
-    ${lib.getExe pkgs.jq} --arg cmd ${lib.getExe statusline} \
-      '.statusLine = { type: "command", command: $cmd }' "$settings" > "$tmp"
-    mv "$tmp" "$settings"
+    file="$1"
+    shift
+    mkdir -p "$(dirname "$file")"
+    [ -e "$file" ] || echo '{}' > "$file"
+    # Same dir: mv stays atomic rename.
+    tmp="$(mktemp "$file.XXXXXX")"
+    ${lib.getExe pkgs.jq} "$@" "$file" > "$tmp"
+    mv "$tmp" "$file"
   '';
+
+  # ~/.claude.json mixes in per-laptop state (project trust, history), so Syncthing leaves it out.
+  # Merged: servers added through `claude mcp add` stay.
+  mcpServers = {
+    GitLab = {
+      type = "http";
+      url = "https://gitlab.bjoernblessin.de/api/v4/mcp";
+    };
+    grafana = {
+      type = "stdio";
+      command = "mcp-grafana";
+      args = [ ];
+      env = {
+        GRAFANA_URL = "http://pi-4b-hh:3000";
+        # Placed by hand on each laptop.
+        GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "${config.home.homeDirectory}/.config/grafana/mcp-token";
+      };
+    };
+  };
 
   # claude-code ships as native binary, so installing it puts no node on PATH.
   # Plugin hooks exec `node` (caveman UserPromptSubmit tracker) and die without it.
@@ -95,6 +117,7 @@ in
 {
   home.packages = [
     claude
+    statusline
     claudeHeadroom
     headroom
 
@@ -118,7 +141,12 @@ in
     Install.WantedBy = [ "default.target" ];
   };
 
+  # statusLine by bare name: settings.json syncs across laptops (modules/claude-code-sync.nix), store path differs per host.
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${seedSettings} $HOME/.claude/settings.json
+    run ${patchJson} $HOME/.claude/settings.json \
+      '.statusLine = { type: "command", command: "claude-statusline" }'
+    run ${patchJson} $HOME/.claude.json \
+      --argjson servers ${lib.escapeShellArg (builtins.toJSON mcpServers)} \
+      '.mcpServers = (.mcpServers // {}) + $servers'
   '';
 }
