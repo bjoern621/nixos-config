@@ -19,6 +19,9 @@ let
     tmp="$(mktemp)"
     ${lib.getExe pkgs.jq} '
       .settings.shortcut_activation = "toggle"
+      | .settings.overlay_style = "live"
+      | .settings.selected_model = "handy-computer/cohere-transcribe-2.0-nano-gguf/cohere-transcribe-2.0-nano-Q8_0.gguf"
+      | .settings.autostart_enabled = false
       | .settings.bindings.transcribe = (
           (.settings.bindings.transcribe // {
             id: "transcribe",
@@ -38,6 +41,17 @@ in
   ];
 
   wayland.windowManager.hyprland.extraLuaFiles."handy".content = ./handy.lua;
+
+  # Handy's own autostart writes autostart/Handy.desktop with a store path, stale after an update.
+  # Seed turns it off.
+  # Handy then deletes that file on start.
+  # Own entry needs another name, or Handy deletes it too.
+  xdg.configFile."autostart/handy.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Handy
+    Exec=uwsm app -- handy --start-hidden
+  '';
 
   # shortcut_activation toggle: one press starts recording, next one stops.
   # current_binding mirrors the Hyprland bind so the GUI shows the real key,
