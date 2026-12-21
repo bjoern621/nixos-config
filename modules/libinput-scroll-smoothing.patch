@@ -1,0 +1,87 @@
+diff --git a/src/evdev-mt-touchpad-gestures.c b/src/evdev-mt-touchpad-gestures.c
+index 276dfae..624de19 100644
+--- a/src/evdev-mt-touchpad-gestures.c
++++ b/src/evdev-mt-touchpad-gestures.c
+@@ -162,6 +162,48 @@ tp_gesture_init_scroll(struct tp_dispatch *tp)
+ 	tp->scroll.duration.v = usec_from_uint64_t(0);
+ 	tp->scroll.vector = zero;
+ 	tp->scroll.time_prev = usec_from_uint64_t(0);
++	tp->scroll.smooth_pending = (struct normalized_coords){ 0.0, 0.0 };
++	tp->scroll.smooth_time_prev = usec_from_uint64_t(0);
++}
++
++/* Low-pass on two-finger scroll: each frame posts a share of pending distance.
++ * Share follows elapsed time, independent of device frame rate.
++ * Distance pending at finger lift is dropped, never posted as one jump. */
++#define SCROLL_SMOOTHING_TAU_MS 20.0
++#define SCROLL_SMOOTHING_FIRST_FRAME_MS 8.0
++#define SCROLL_SMOOTHING_MIN_PENDING 0.01
++
++static struct normalized_coords
++tp_gesture_smooth_scroll(struct tp_dispatch *tp,
++			 struct normalized_coords delta,
++			 usec_t time)
++{
++	struct normalized_coords *pending = &tp->scroll.smooth_pending;
++	struct normalized_coords out;
++	double dt_ms = SCROLL_SMOOTHING_FIRST_FRAME_MS;
++	double share;
++
++	if (!usec_is_zero(tp->scroll.smooth_time_prev))
++		dt_ms = us2ms_f(usec_delta(time, tp->scroll.smooth_time_prev));
++	tp->scroll.smooth_time_prev = time;
++
++	share = 1.0 - exp(-dt_ms / SCROLL_SMOOTHING_TAU_MS);
++
++	pending->x += delta.x;
++	pending->y += delta.y;
++	out.x = pending->x * share;
++	out.y = pending->y * share;
++	pending->x -= out.x;
++	pending->y -= out.y;
++
++	if (fabs(pending->x) < SCROLL_SMOOTHING_MIN_PENDING &&
++	    fabs(pending->y) < SCROLL_SMOOTHING_MIN_PENDING) {
++		out.x += pending->x;
++		out.y += pending->y;
++		*pending = (struct normalized_coords){ 0.0, 0.0 };
++	}
++
++	return out;
+ }
+ 
+ static inline struct device_float_coords
+@@ -1734,10 +1776,18 @@ tp_gesture_handle_state_scroll(struct tp_dispatch *tp, usec_t time)
+ 	/* scroll is not accelerated by default */
+ 	delta = tp_filter_scroll(tp, &raw, time);
+ 
++	/* Frame without motion still drains smoothing remainder */
++	if (normalized_is_zero(delta)) {
++		if (normalized_is_zero(tp->scroll.smooth_pending))
++			return;
++	} else {
++		tp_gesture_apply_scroll_constraints(tp, &raw, &delta, time);
++	}
++
++	delta = tp_gesture_smooth_scroll(tp, delta, time);
+ 	if (normalized_is_zero(delta))
+ 		return;
+ 
+-	tp_gesture_apply_scroll_constraints(tp, &raw, &delta, time);
+ 	evdev_post_scroll(tp->device,
+ 			  time,
+ 			  LIBINPUT_POINTER_AXIS_SOURCE_FINGER,
+diff --git a/src/evdev-mt-touchpad.h b/src/evdev-mt-touchpad.h
+index 7e85baf..842701f 100644
+--- a/src/evdev-mt-touchpad.h
++++ b/src/evdev-mt-touchpad.h
+@@ -429,6 +429,9 @@ struct tp_dispatch {
+ 		struct {
+ 			usec_t h, v;
+ 		} duration;
++		/* Distance received but not yet posted by scroll smoothing */
++		struct normalized_coords smooth_pending;
++		usec_t smooth_time_prev;
+ 	} scroll;
+ 
+ 	enum touchpad_event queued;

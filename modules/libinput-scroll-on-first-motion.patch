@@ -1,0 +1,18 @@
+diff --git a/src/evdev-mt-touchpad-gestures.c b/src/evdev-mt-touchpad-gestures.c
+index 03a081c..276dfae 100644
+--- a/src/evdev-mt-touchpad-gestures.c
++++ b/src/evdev-mt-touchpad-gestures.c
+@@ -1422,6 +1422,13 @@ tp_gesture_detect_motion_gestures(struct tp_dispatch *tp, usec_t time)
+ 	delta.y = abs(first->point.y - second->point.y);
+ 	distance_mm = evdev_device_unit_delta_to_mm(tp->device, &delta);
+ 
++	/* Two fingers scroll on first movement of either finger.
++	 * Pinch misread as scroll switches within DEFAULT_GESTURE_PINCH_TIMEOUT. */
++	if (tp->gesture.finger_count == 2 && (first_mm > 0 || second_mm > 0)) {
++		tp_gesture_handle_event(tp, GESTURE_EVENT_SCROLL_START, time);
++		return;
++	}
++
+ 	/* If both touches moved less than a mm, we cannot decide yet */
+ 	if (first_mm < 1 && second_mm < 1)
+ 		return;
