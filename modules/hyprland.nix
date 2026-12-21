@@ -27,13 +27,15 @@ in
           # Stock libinput starts two-finger scroll after 150 ms and 1 mm travel only with fingers within 7 mm vertically.
           # Index and middle finger rest ~14 mm apart here, so each scroll waited for 1.5 mm travel of both fingers.
           # Slow scroll lost ~1 s of travel, then scrolled.
-          # Patch: 20 mm, 80 ms, 0.25 mm (3 units at 12 units/mm).
+          # Patch: two fingers scroll on first movement of either finger, no wait, no travel threshold.
           # Pinch misread as scroll still switches to pinch within first 300 ms.
+          # Cost: slower pinch stays scroll; thumb resting beside moving finger scrolls instead of moving pointer.
+          # Three and four fingers keep stock detection.
           postPatch = (old.postPatch or "") + ''
             substituteInPlace src/evdev-mt-touchpad-gestures.c \
-              --replace-fail "distance_mm.y < 7.0" "distance_mm.y < 20.0" \
-              --replace-fail "if (first_mm < 1 && second_mm < 1)" "if (first_mm < 0.25 && second_mm < 0.25)" \
-              --replace-fail "#define DEFAULT_GESTURE_SWIPE_TIMEOUT usec_from_millis(150)" "#define DEFAULT_GESTURE_SWIPE_TIMEOUT usec_from_millis(80)"
+              --replace-fail "if (first_mm < 1 && second_mm < 1)" \
+                "if (tp->gesture.finger_count == 2 && (first_mm > 0 || second_mm > 0)) { tp_gesture_handle_event(tp, GESTURE_EVENT_SCROLL_START, time); return; }
+            if (first_mm < 1 && second_mm < 1)"
           '';
         });
       }).overrideAttrs
