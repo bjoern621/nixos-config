@@ -1,6 +1,7 @@
 {
   inputs,
   config,
+  osConfig,
   lib,
   pkgs,
   ...
@@ -96,6 +97,11 @@ in
     # extraLuaFiles; hyprland.lua only requires them, alphabetically by attr
     # name. Window rule order matters, hence the rules.NN- attr prefixes.
     configType = "lua";
+
+    # Patched build comes from modules/hyprland.nix.
+    # Own package lands first on PATH: start-hyprland then runs unpatched nixpkgs build.
+    package = osConfig.programs.hyprland.package;
+    portalPackage = osConfig.programs.hyprland.portalPackage;
 
     # https://wiki.hypr.land/Useful-Utilities/Systemd-start/#uwsm
     systemd.enable = false;
