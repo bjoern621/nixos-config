@@ -20,9 +20,24 @@ in
 
     # Patch exposes client min_size/max_size to Lua for floating-size.lua.
     # Patched build misses hyprland.cachix: compiles locally after each Hyprland bump.
-    package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ./hyprland-lua-window-size-limits.patch ];
-    });
+    # Hyprland links libinput itself: patched copy touches compositor only, rebuilds nothing else.
+    package =
+      (inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland.override {
+        libinput = hyprlandPkgs.libinput.overrideAttrs (old: {
+          # Stock libinput starts two-finger scroll after 150 ms only with fingers within 7 mm vertically.
+          # Index and middle finger rest ~14 mm apart here, so each scroll waited for 1.5 mm travel of both fingers.
+          # Slow scroll lost ~1 s of travel, then scrolled.
+          # Pinch misread as scroll still switches to pinch within first 300 ms.
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace src/evdev-mt-touchpad-gestures.c \
+              --replace-fail "distance_mm.y < 7.0" "distance_mm.y < 20.0" \
+              --replace-fail "if (first_mm < 1 && second_mm < 1)" "if (first_mm < 0.5 && second_mm < 0.5)"
+          '';
+        });
+      }).overrideAttrs
+        (old: {
+          patches = (old.patches or [ ]) ++ [ ./hyprland-lua-window-size-limits.patch ];
+        });
     portalPackage =
       inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
 
