@@ -18,13 +18,13 @@ let
     [ -e "$store" ] || echo '{}' > "$store"
     tmp="$(mktemp)"
     ${lib.getExe pkgs.jq} '
-      .settings.push_to_talk = false
+      .settings.shortcut_activation = "toggle"
       | .settings.bindings.transcribe = (
           (.settings.bindings.transcribe // {
             id: "transcribe",
             name: "Transcribe",
             description: "Converts your speech into text.",
-            default_binding: "ctrl+space"
+            default_binding: "ctrl+alt+space"
           }) + { current_binding: "super+s" }
         )
     ' "$store" > "$tmp"
@@ -39,11 +39,11 @@ in
 
   wayland.windowManager.hyprland.extraLuaFiles."handy".content = ./handy.lua;
 
-  # push_to_talk false = toggle: one press starts recording, next one stops.
+  # shortcut_activation toggle: one press starts recording, next one stops.
   # current_binding mirrors the Hyprland bind so the GUI shows the real key,
-  # and Handy stops grabbing ctrl+space inside XWayland clients.
+  # and Handy stops grabbing ctrl+alt+space inside XWayland clients.
   # A running Handy holds its settings in memory and writes them back, so the seed lands on next start.
   home.activation.handySettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${seedSettings} ${config.xdg.configHome}/com.pais.handy/settings_store.json
+    run ${seedSettings} ${config.xdg.dataHome}/com.pais.handy/settings_store.json
   '';
 }
