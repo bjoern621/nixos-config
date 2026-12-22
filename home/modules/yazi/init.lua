@@ -10,7 +10,7 @@ local HINTS = {
 	{ "g Space", "go to path" },
 	{ "z", "find" },
 	{ "S", "search text" },
-	{ "^q", "quit" },
+	{ "q", "quit" },
 }
 
 Status:children_add(function()

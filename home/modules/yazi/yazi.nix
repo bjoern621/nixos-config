@@ -72,9 +72,9 @@
         desc = "Trash selected files";
       }
       {
-        on = "<C-q>";
-        run = "quit";
-        desc = "Quit the process";
+        on = "<F2>";
+        run = "rename --cursor=before_ext";
+        desc = "Rename selected file(s)";
       }
       {
         on = "<C-c>";
