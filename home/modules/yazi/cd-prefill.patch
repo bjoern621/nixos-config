@@ -1,0 +1,23 @@
+diff --git a/yazi-config/src/popup/input.rs b/yazi-config/src/popup/input.rs
+index faf8211..500f6e0 100644
+--- a/yazi-config/src/popup/input.rs
++++ b/yazi-config/src/popup/input.rs
+@@ -49,7 +49,17 @@ impl Input {
+ 		InputOpt {
+ 			name: "cd".to_owned(),
+ 			title: self.cd_title.clone(),
+-			value: if cwd.kind().is_local() { String::new() } else { EncodeSpec(cwd).to_string() },
++			// Local cwd prefilled with trailing separator, typing continues into a child.
++			value: match cwd.as_local() {
++				Some(path) => {
++					let mut s = path.to_string_lossy().into_owned();
++					if !s.ends_with(std::path::MAIN_SEPARATOR) {
++						s.push(std::path::MAIN_SEPARATOR);
++					}
++					s
++				}
++				None => EncodeSpec(cwd).to_string(),
++			},
+ 			history: "shared".to_owned(),
+ 			position: Position::new(self.cd_origin, self.cd_offset),
+ 			completion: true,

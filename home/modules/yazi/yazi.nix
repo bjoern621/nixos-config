@@ -3,11 +3,16 @@
 {
   programs.yazi = {
     enable = true;
-    # Selection while typing in input boxes, as zsh line editing has (terminal-editing.zsh).
-    # Upstream input only selects in vim visual mode.
     package = pkgs.yazi.override {
       yazi-unwrapped = pkgs.yazi-unwrapped.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./input-selection.patch ];
+        patches = (old.patches or [ ]) ++ [
+          # Selection while typing in input boxes, as zsh line editing has (terminal-editing.zsh).
+          # Upstream input only selects in vim visual mode.
+          ./input-selection.patch
+          # Change directory prompt opens on current dir.
+          # Upstream opens it empty for local dirs.
+          ./cd-prefill.patch
+        ];
       });
     };
     enableZshIntegration = true;
