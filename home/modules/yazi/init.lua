@@ -1,3 +1,21 @@
+-- Key hints in status bar, left of permissions.
+local HINTS = {
+	{ "~", "all keys" },
+	{ "g Space", "go to path" },
+	{ "z", "find" },
+	{ "S", "search text" },
+	{ "^q", "quit" },
+}
+
+Status:children_add(function()
+	local spans = {}
+	for _, hint in ipairs(HINTS) do
+		spans[#spans + 1] = ui.Span(hint[1]):bold()
+		spans[#spans + 1] = ui.Span(" " .. hint[2] .. "   "):dim()
+	end
+	return ui.Line(spans)
+end, 500, Status.RIGHT)
+
 -- Yazi has no double-click event.
 -- Two left clicks on one file within DOUBLE_CLICK_SECONDS count as one.
 local DOUBLE_CLICK_SECONDS = 0.4
