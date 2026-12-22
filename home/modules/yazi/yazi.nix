@@ -26,6 +26,11 @@
         desc = "Trash selected files";
       }
       {
+        on = "<C-q>";
+        run = "quit";
+        desc = "Quit the process";
+      }
+      {
         on = "<C-c>";
         run = "yank";
         desc = "Yank selected files (copy)";
