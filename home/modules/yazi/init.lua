@@ -1,3 +1,9 @@
+-- Status bar drops mode, hovered size and scroll percent.
+-- IDs from yazi's Status component.
+Status:children_remove(1, Status.LEFT)
+Status:children_remove(2, Status.LEFT)
+Status:children_remove(5, Status.RIGHT)
+
 -- Key hints in status bar, left of permissions.
 local HINTS = {
 	{ "~", "all keys" },
