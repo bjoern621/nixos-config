@@ -16,6 +16,14 @@ Status:children_add(function()
 	return ui.Line(spans)
 end, 500, Status.RIGHT)
 
+-- Left click on path bar opens path prompt, same as g Space.
+function Header:click(event, up)
+	if up or not event.is_left then
+		return
+	end
+	ya.emit("cd", { interactive = true })
+end
+
 -- Yazi has no double-click event.
 -- Two left clicks on one file within DOUBLE_CLICK_SECONDS count as one.
 local DOUBLE_CLICK_SECONDS = 0.4
