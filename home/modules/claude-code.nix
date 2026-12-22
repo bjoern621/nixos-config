@@ -64,8 +64,7 @@ let
     mv "$tmp" "$file"
   '';
 
-  # ~/.claude.json mixes in per-laptop state (project trust, history), so Syncthing leaves it out.
-  # Merged: servers added through `claude mcp add` stay.
+  # Merged into ~/.claude.json: servers added through `claude mcp add` stay.
   mcpServers = {
     GitLab = {
       type = "http";
@@ -117,7 +116,6 @@ in
 {
   home.packages = [
     claude
-    statusline
     claudeHeadroom
     headroom
 
@@ -141,10 +139,10 @@ in
     Install.WantedBy = [ "default.target" ];
   };
 
-  # statusLine by bare name: settings.json syncs across laptops (modules/claude-code-sync.nix), store path differs per host.
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${patchJson} $HOME/.claude/settings.json \
-      '.statusLine = { type: "command", command: "claude-statusline" }'
+      --arg cmd ${lib.getExe statusline} \
+      '.statusLine = { type: "command", command: $cmd }'
     run ${patchJson} $HOME/.claude.json \
       --argjson servers ${lib.escapeShellArg (builtins.toJSON mcpServers)} \
       '.mcpServers = (.mcpServers // {}) + $servers'

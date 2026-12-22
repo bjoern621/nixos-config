@@ -45,7 +45,6 @@
     ../../modules/fonts.nix
     ../../modules/tailscale-client.nix
     ../../modules/gnome-text-editor-sync.nix
-    ../../modules/claude-code-sync.nix
     ../../modules/wireguard-wstunnel.nix
     ../../modules/miracast.nix
     ../../modules/external-monitors.nix
