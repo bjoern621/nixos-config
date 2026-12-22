@@ -169,4 +169,19 @@
       }
     ];
   };
+
+  # Replaces packaged yazi.desktop, whose Terminal=true leaves picking terminal to each launcher.
+  # Folder default in file-manager.nix points here.
+  xdg.desktopEntries.yazi = {
+    name = "Yazi";
+    genericName = "File Manager";
+    exec = "kitty yazi %f";
+    icon = "yazi";
+    type = "Application";
+    mimeType = [ "inode/directory" ];
+    categories = [
+      "System"
+      "FileManager"
+    ];
+  };
 }

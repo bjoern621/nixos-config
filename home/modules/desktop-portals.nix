@@ -42,7 +42,7 @@
   ];
 
   # Show dotfiles in file dialogs.
-  # Portal picker is GTK3, reads org/gtk/settings; Nautilus is GTK4, reads org/gtk/gtk4/settings.
+  # GTK3 dialogs read org/gtk/settings; GTK4 dialogs read org/gtk/gtk4/settings.
   # Toggling Ctrl+H in one never reaches other.
   dconf.settings = {
     "org/gtk/settings/file-chooser".show-hidden = true;
