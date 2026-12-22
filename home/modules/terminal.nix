@@ -38,6 +38,8 @@
       # Then Ctrl+Shift+C goes to zsh, which copies via OSC 52.
       # Otherwise kitty copies its own mouse selection.
       "--when-focus-on var:zsh_selection ctrl+shift+c" = "send_text normal,application \\e[99;6u";
+      # yazi titles its window "Yazi: <dir>" and copies selected input text on Ctrl+Shift+C.
+      "--when-focus-on title:^Yazi: ctrl+shift+c" = "";
     };
 
     # current keeps zoom in this OS window.

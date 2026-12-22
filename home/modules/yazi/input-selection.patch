@@ -1,0 +1,352 @@
+diff --git a/yazi-widgets/src/input/actor/actor.rs b/yazi-widgets/src/input/actor/actor.rs
+index c4a9eae..28b21bb 100644
+--- a/yazi-widgets/src/input/actor/actor.rs
++++ b/yazi-widgets/src/input/actor/actor.rs
+@@ -44,6 +44,8 @@ impl Input {
+ 
+ 				on!(backspace);
+ 				on!(kill);
++				on!(delete);
++				on!(yank);
+ 			}
+ 			InputMode::Replace => {}
+ 		}
+diff --git a/yazi-widgets/src/input/actor/backspace.rs b/yazi-widgets/src/input/actor/backspace.rs
+index aeef529..8b7653e 100644
+--- a/yazi-widgets/src/input/actor/backspace.rs
++++ b/yazi-widgets/src/input/actor/backspace.rs
+@@ -6,6 +6,10 @@ use crate::input::{Input, parser::BackspaceOpt};
+ 
+ impl Input {
+ 	pub(crate) fn backspace(&mut self, opt: BackspaceOpt) -> Result<Data> {
++		if self.delete_selected(false)? {
++			succ!(render!());
++		}
++
+ 		let snap = self.snap_mut();
+ 		if !opt.under && snap.cursor < 1 {
+ 			succ!();
+diff --git a/yazi-widgets/src/input/actor/backward.rs b/yazi-widgets/src/input/actor/backward.rs
+index 376169a..192e7a6 100644
+--- a/yazi-widgets/src/input/actor/backward.rs
++++ b/yazi-widgets/src/input/actor/backward.rs
+@@ -8,7 +8,7 @@ impl Input {
+ 	pub(crate) fn backward(&mut self, opt: BackwardOpt) -> Result<Data> {
+ 		let snap = self.snap();
+ 		if snap.cursor == 0 {
+-			return act!(r#move, self);
++			return act!(r#move, self, (0, opt.select));
+ 		}
+ 
+ 		let idx = snap.idx(snap.cursor).unwrap_or(snap.len());
+@@ -17,11 +17,11 @@ impl Input {
+ 		for (i, c) in it {
+ 			let k = CharKind::new(c);
+ 			if prev != CharKind::Space && prev.vary(k, opt.gait) {
+-				return act!(r#move, self, -(i as isize));
++				return act!(r#move, self, (-(i as isize), opt.select));
+ 			}
+ 			prev = k;
+ 		}
+ 
+-		act!(r#move, self, -(snap.len() as isize))
++		act!(r#move, self, (-(snap.len() as isize), opt.select))
+ 	}
+ }
+diff --git a/yazi-widgets/src/input/actor/delete.rs b/yazi-widgets/src/input/actor/delete.rs
+index b3570f9..c14294f 100644
+--- a/yazi-widgets/src/input/actor/delete.rs
++++ b/yazi-widgets/src/input/actor/delete.rs
+@@ -2,10 +2,18 @@ use anyhow::Result;
+ use yazi_macro::{act, render, succ};
+ use yazi_shared::data::Data;
+ 
+-use crate::input::{Input, op::InputOp, parser::DeleteOpt};
++use crate::input::{Input, InputMode, op::InputOp, parser::DeleteOpt};
+ 
+ impl Input {
+ 	pub(crate) fn delete(&mut self, opt: DeleteOpt) -> Result<Data> {
++		// Insert mode: acts on selection alone, no operator pending.
++		if self.snap().mode == InputMode::Insert {
++			if self.delete_selected(opt.cut)? {
++				render!();
++			}
++			succ!();
++		}
++
+ 		match self.snap().op {
+ 			InputOp::None => {
+ 				self.snap_mut().op = InputOp::Delete(opt.cut, opt.insert, self.snap().cursor);
+diff --git a/yazi-widgets/src/input/actor/escape.rs b/yazi-widgets/src/input/actor/escape.rs
+index e083571..f1dcee5 100644
+--- a/yazi-widgets/src/input/actor/escape.rs
++++ b/yazi-widgets/src/input/actor/escape.rs
+@@ -12,6 +12,7 @@ impl Input {
+ 				snap.op = InputOp::None;
+ 			}
+ 			InputMode::Insert => {
++				snap.op = InputOp::None;
+ 				snap.mode = InputMode::Normal;
+ 				act!(r#move, self, -1)?;
+ 			}
+diff --git a/yazi-widgets/src/input/actor/forward.rs b/yazi-widgets/src/input/actor/forward.rs
+index 3ac859b..f57032e 100644
+--- a/yazi-widgets/src/input/actor/forward.rs
++++ b/yazi-widgets/src/input/actor/forward.rs
+@@ -10,7 +10,7 @@ impl Input {
+ 
+ 		let mut it = snap.value.chars().skip(snap.cursor).enumerate();
+ 		let Some(mut prev) = it.next().map(|(_, c)| CharKind::new(c)) else {
+-			return act!(r#move, self);
++			return act!(r#move, self, (0, opt.select));
+ 		};
+ 
+ 		for (i, c) in it {
+@@ -21,17 +21,17 @@ impl Input {
+ 				k != CharKind::Space && k.vary(prev, opt.gait)
+ 			};
+ 			if b && !matches!(snap.op, InputOp::None | InputOp::Select(_)) {
+-				return act!(r#move, self, i as isize);
++				return act!(r#move, self, (i as isize, opt.select));
+ 			} else if b {
+ 				return act!(
+ 					r#move,
+ 					self,
+-					if opt.end_of_word { i - snap.mode.delta() } else { i } as isize
++					(if opt.end_of_word { i - snap.mode.delta() } else { i } as isize, opt.select)
+ 				);
+ 			}
+ 			prev = k;
+ 		}
+ 
+-		act!(r#move, self, snap.len() as isize)
++		act!(r#move, self, (snap.len() as isize, opt.select))
+ 	}
+ }
+diff --git a/yazi-widgets/src/input/actor/kill.rs b/yazi-widgets/src/input/actor/kill.rs
+index 686803f..39617a8 100644
+--- a/yazi-widgets/src/input/actor/kill.rs
++++ b/yazi-widgets/src/input/actor/kill.rs
+@@ -8,6 +8,10 @@ use crate::input::{CharKind, Input, parser::KillOpt};
+ 
+ impl Input {
+ 	pub(crate) fn kill(&mut self, opt: KillOpt) -> Result<Data> {
++		if self.delete_selected(false)? {
++			succ!(render!());
++		}
++
+ 		let snap = self.snap_mut();
+ 		match opt.kind.as_ref() {
+ 			"all" => self.kill_range(..),
+diff --git a/yazi-widgets/src/input/actor/move.rs b/yazi-widgets/src/input/actor/move.rs
+index 93d389d..71727d3 100644
+--- a/yazi-widgets/src/input/actor/move.rs
++++ b/yazi-widgets/src/input/actor/move.rs
+@@ -2,10 +2,23 @@ use anyhow::Result;
+ use yazi_macro::{render, succ};
+ use yazi_shared::data::Data;
+ 
+-use crate::input::{Input, op::InputOp, parser::MoveOpt, snap::InputSnap};
++use crate::input::{Input, InputMode, op::InputOp, parser::MoveOpt, snap::InputSnap};
+ 
+ impl Input {
+ 	pub(crate) fn r#move(&mut self, opt: MoveOpt) -> Result<Data> {
++		// Insert mode: --select grows selection from cursor, plain move drops it.
++		let snap = self.snap_mut();
++		if snap.mode == InputMode::Insert {
++			match (opt.select, snap.op) {
++				(true, InputOp::None) => snap.op = InputOp::Select(snap.cursor),
++				(false, InputOp::Select(_)) => {
++					snap.op = InputOp::None;
++					render!();
++				}
++				_ => {}
++			}
++		}
++
+ 		let snap = self.snap();
+ 		if opt.in_operating && snap.op == InputOp::None {
+ 			succ!();
+diff --git a/yazi-widgets/src/input/actor/type.rs b/yazi-widgets/src/input/actor/type.rs
+index a90c47d..8befd3f 100644
+--- a/yazi-widgets/src/input/actor/type.rs
++++ b/yazi-widgets/src/input/actor/type.rs
+@@ -20,7 +20,10 @@ impl Input {
+ 	pub fn feed<'a>(&mut self, opt: FeedOpt<'a>) -> Result<Data> {
+ 		match self.mode() {
+ 			InputMode::Normal => succ!(),
+-			InputMode::Insert => self.insert_str(opt.as_ref()),
++			InputMode::Insert => {
++				self.delete_selected(false)?;
++				self.insert_str(opt.as_ref())
++			}
+ 			InputMode::Replace => self.replace_str(opt.as_ref()),
+ 		}
+ 	}
+diff --git a/yazi-widgets/src/input/actor/yank.rs b/yazi-widgets/src/input/actor/yank.rs
+index d59775b..d32dbcd 100644
+--- a/yazi-widgets/src/input/actor/yank.rs
++++ b/yazi-widgets/src/input/actor/yank.rs
+@@ -2,10 +2,18 @@ use anyhow::Result;
+ use yazi_macro::{act, render, succ};
+ use yazi_shared::data::Data;
+ 
+-use crate::input::{Input, op::InputOp};
++use crate::{CLIPBOARD, input::{Input, InputMode, op::InputOp}};
+ 
+ impl Input {
+ 	pub(crate) fn yank(&mut self, _: ()) -> Result<Data> {
++		// Insert mode: copies selection and keeps it, no operator pending.
++		if self.snap().mode == InputMode::Insert {
++			if let Some(range) = self.insert_selection() {
++				futures::executor::block_on(CLIPBOARD.set(self.snap().slice(range)));
++			}
++			succ!();
++		}
++
+ 		match self.snap().op {
+ 			InputOp::None => {
+ 				self.snap_mut().op = InputOp::Yank(self.snap().cursor);
+diff --git a/yazi-widgets/src/input/input.rs b/yazi-widgets/src/input/input.rs
+index f4a07c7..a8cfc56 100644
+--- a/yazi-widgets/src/input/input.rs
++++ b/yazi-widgets/src/input/input.rs
+@@ -96,6 +96,38 @@ impl Input {
+ 		true
+ 	}
+ 
++	/// Range of text selected in insert mode, clamped to value.
++	/// Cursor sits between characters there, so range excludes its end.
++	pub(super) fn insert_selection(&self) -> Option<Range<usize>> {
++		let snap = self.snap();
++		let (InputMode::Insert, InputOp::Select(start)) = (snap.mode, snap.op) else {
++			return None;
++		};
++		let count = snap.count();
++		Some(start.min(snap.cursor).min(count)..start.max(snap.cursor).min(count))
++	}
++
++	/// Removes text selected in insert mode, copying it first when `cut`.
++	/// Returns false without such selection.
++	pub(super) fn delete_selected(&mut self, cut: bool) -> Result<bool> {
++		let Some(range) = self.insert_selection() else {
++			return Ok(false);
++		};
++
++		let snap = self.snap_mut();
++		let (start, end) = (snap.idx(range.start).unwrap(), snap.idx(range.end).unwrap());
++		let drain = snap.value.drain(start..end).collect::<String>();
++		if cut {
++			futures::executor::block_on(CLIPBOARD.set(&drain));
++		}
++
++		snap.op = InputOp::None;
++		snap.cursor = range.start;
++		act!(r#move, self)?;
++		self.flush_all();
++		Ok(true)
++	}
++
+ 	pub(super) fn flush_all(&mut self) {
+ 		self.history.take();
+ 		self.flush_type();
+@@ -154,8 +186,13 @@ impl Input {
+ 		let snap = self.snap();
+ 		let start = snap.op.start()?;
+ 
+-		let (start, end) =
+-			if start < snap.cursor { (start, snap.cursor) } else { (snap.cursor + 1, start + 1) };
++		let (start, end) = if let Some(range) = self.insert_selection() {
++			(range.start, range.end)
++		} else if start < snap.cursor {
++			(start, snap.cursor)
++		} else {
++			(snap.cursor + 1, start + 1)
++		};
+ 
+ 		let win = snap.window(self.size.width as usize);
+ 		let Range { start, end } = start.max(win.start)..end.min(win.end);
+diff --git a/yazi-widgets/src/input/parser/backward.rs b/yazi-widgets/src/input/parser/backward.rs
+index 7f5c636..76aba01 100644
+--- a/yazi-widgets/src/input/parser/backward.rs
++++ b/yazi-widgets/src/input/parser/backward.rs
+@@ -7,7 +7,9 @@ use crate::input::Gait;
+ #[derive(Debug, Deserialize)]
+ pub struct BackwardOpt {
+ 	#[serde(alias = "0", default)]
+-	pub(crate) gait: Gait,
++	pub(crate) gait:   Gait,
++	#[serde(default)]
++	pub(crate) select: bool,
+ }
+ 
+ impl TryFrom<ActionCow> for BackwardOpt {
+@@ -24,7 +26,7 @@ impl TryFrom<ActionCow> for BackwardOpt {
+ 				)));
+ 			}
+ 
+-			return Ok(Self { gait: Gait::Wide });
++			return Ok(Self { gait: Gait::Wide, select: a.bool("select") });
+ 		}
+ 		Ok(a.deserialize()?)
+ 	}
+diff --git a/yazi-widgets/src/input/parser/forward.rs b/yazi-widgets/src/input/parser/forward.rs
+index 10118a1..0d26515 100644
+--- a/yazi-widgets/src/input/parser/forward.rs
++++ b/yazi-widgets/src/input/parser/forward.rs
+@@ -11,6 +11,8 @@ pub struct ForwardOpt {
+ 	pub(crate) gait:        Gait,
+ 	#[serde(default)]
+ 	pub(crate) end_of_word: bool,
++	#[serde(default)]
++	pub(crate) select:      bool,
+ }
+ 
+ impl TryFrom<ActionCow> for ForwardOpt {
+@@ -27,7 +29,11 @@ impl TryFrom<ActionCow> for ForwardOpt {
+ 				)));
+ 			}
+ 
+-			return Ok(Self { gait: Gait::Wide, end_of_word: a.bool("end-of-word") });
++			return Ok(Self {
++				gait:        Gait::Wide,
++				end_of_word: a.bool("end-of-word"),
++				select:      a.bool("select"),
++			});
+ 		}
+ 		Ok(a.deserialize()?)
+ 	}
+diff --git a/yazi-widgets/src/input/parser/move.rs b/yazi-widgets/src/input/parser/move.rs
+index 563905b..c6f9c6d 100644
+--- a/yazi-widgets/src/input/parser/move.rs
++++ b/yazi-widgets/src/input/parser/move.rs
+@@ -8,16 +8,27 @@ use yazi_shared::{data::Data, event::ActionCow};
+ pub struct MoveOpt {
+ 	pub(crate) step:         MoveOptStep,
+ 	pub(crate) in_operating: bool,
++	pub(crate) select:       bool,
+ }
+ 
+ impl From<ActionCow> for MoveOpt {
+ 	fn from(a: ActionCow) -> Self {
+-		Self { step: a.first().ok().unwrap_or_default(), in_operating: a.bool("in-operating") }
++		Self {
++			step:         a.first().ok().unwrap_or_default(),
++			in_operating: a.bool("in-operating"),
++			select:       a.bool("select"),
++		}
+ 	}
+ }
+ 
+ impl From<isize> for MoveOpt {
+-	fn from(step: isize) -> Self { Self { step: step.into(), in_operating: false } }
++	fn from(step: isize) -> Self { Self { step: step.into(), in_operating: false, select: false } }
++}
++
++impl From<(isize, bool)> for MoveOpt {
++	fn from((step, select): (isize, bool)) -> Self {
++		Self { step: step.into(), in_operating: false, select }
++	}
+ }
+ 
+ impl FromLua for MoveOpt {
