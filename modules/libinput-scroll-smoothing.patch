@@ -75,13 +75,13 @@ diff --git a/src/evdev-mt-touchpad.h b/src/evdev-mt-touchpad.h
 index 7e85baf..842701f 100644
 --- a/src/evdev-mt-touchpad.h
 +++ b/src/evdev-mt-touchpad.h
-@@ -429,6 +429,9 @@ struct tp_dispatch {
+@@ -446,6 +446,9 @@ struct tp_dispatch {
  		struct {
  			usec_t h, v;
  		} duration;
 +		/* Distance received but not yet posted by scroll smoothing */
 +		struct normalized_coords smooth_pending;
 +		usec_t smooth_time_prev;
- 	} scroll;
- 
- 	enum touchpad_event queued;
+
+ 		struct {
+ 			struct device_coords center; /* device units */
