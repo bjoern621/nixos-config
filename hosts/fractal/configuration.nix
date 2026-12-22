@@ -45,6 +45,7 @@
     ../../modules/fonts.nix
     ../../modules/tailscale-client.nix
     ../../modules/gnome-text-editor-sync.nix
+    ../../modules/file-chooser.nix
     ../../modules/secureboot.nix
     ../../modules/tpm-luks.nix
     ../../modules/system-packages.nix

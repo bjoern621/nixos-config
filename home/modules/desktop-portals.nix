@@ -9,10 +9,11 @@
 # xdg-desktop-portal-gtk fills these gaps. It reads its values from dconf
 # (set in desktop-theme.nix) and serves them over D-Bus to any app that
 # queries the portal.
+# FileChooser goes to xdg-desktop-portal-termfilechooser instead (modules/file-chooser.nix).
 #
 # Qt integration:
 #   platformTheme "gtk3" makes Qt apps use:
-#     - The GTK file picker (via the portal) instead of Qt's built-in one
+#     - The portal file picker instead of Qt's built-in one
 #     - GTK icon theme and font settings
 #   This is set here for all Qt apps, and also in the Quickshell systemd
 #   service (quickshell.nix) which needs it for icon resolution.
@@ -113,6 +114,7 @@
       "systemd/user/xdg-desktop-portal.service.d/lifecycle.conf".text = lifecycle;
       "systemd/user/xdg-desktop-portal-gtk.service.d/lifecycle.conf".text = lifecycle;
       "systemd/user/xdg-desktop-portal-hyprland.service.d/lifecycle.conf".text = lifecycle;
+      "systemd/user/xdg-desktop-portal-termfilechooser.service.d/lifecycle.conf".text = lifecycle;
 
       # Make XDG autostart wait for the portal frontend. Chromium/Electron apps
       # probe the portal once at launch and cache the result; if they start
