@@ -42,12 +42,25 @@ function Entity:click(event, up)
 	end
 
 	local file = self._file
-	ya.emit("reveal", { file.url })
+
+	-- Ctrl+click toggles file and keeps rest of selection.
+	-- is_ctrl comes from mouse-modifiers.patch.
+	if event.is_left and event.is_ctrl then
+		ya.emit("escape", { visual = true })
+		ya.emit("reveal", { file.url })
+		ya.emit("toggle", {})
+		return
+	end
 
 	if event.is_right then
+		ya.emit("reveal", { file.url })
 		ya.emit("open", {})
 		return
 	end
+
+	-- Plain click clears selection, as in GUI file managers.
+	ya.emit("escape", { visual = true, select = true })
+	ya.emit("reveal", { file.url })
 
 	local now = ya.time()
 	if last_url == tostring(file.url) and now - last_time < DOUBLE_CLICK_SECONDS then

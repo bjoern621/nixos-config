@@ -15,6 +15,9 @@
           # Left and Right move focus between Yes and No in confirm dialogs, Enter submits focused one.
           # Upstream buttons take no focus.
           ./confirm-focus.patch
+          # Mouse events report Ctrl, Shift and Alt to Lua, for Ctrl+click in init.lua.
+          # Upstream Lua sees only the button.
+          ./mouse-modifiers.patch
         ];
       });
     };
@@ -22,9 +25,37 @@
     shellWrapperName = "y";
 
     plugins.smart-enter = ./smart-enter.yazi;
+    plugins.shift-select = ./shift-select.yazi;
     initLua = ./init.lua;
 
     keymap.mgr.prepend_keymap = [
+      {
+        on = "<S-Up>";
+        run = "plugin shift-select prev";
+        desc = "Select files upward";
+      }
+      {
+        on = "<S-Down>";
+        run = "plugin shift-select next";
+        desc = "Select files downward";
+      }
+      # Plain arrows clear selection, as in GUI file managers.
+      {
+        on = "<Up>";
+        run = [
+          "escape --visual --select"
+          "arrow prev"
+        ];
+        desc = "Previous file";
+      }
+      {
+        on = "<Down>";
+        run = [
+          "escape --visual --select"
+          "arrow next"
+        ];
+        desc = "Next file";
+      }
       {
         on = "<Enter>";
         run = "plugin smart-enter";

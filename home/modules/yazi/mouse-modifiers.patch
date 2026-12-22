@@ -1,0 +1,24 @@
+diff --git a/yazi-term/src/event/lua.rs b/yazi-term/src/event/lua.rs
+index e598f88..f0fafa4 100644
+--- a/yazi-term/src/event/lua.rs
++++ b/yazi-term/src/event/lua.rs
+@@ -3,7 +3,7 @@ use std::mem;
+ use mlua::{IntoLua, Lua, LuaSerdeExt, UserData, UserDataFields, Value};
+ use yazi_shim::{mlua::{SER_OPT, UserDataFieldsExt}, strum::IntoStr};
+ 
+-use crate::event::{ClipboardEvent, DndDropArrive, DndEvent, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
++use crate::event::{ClipboardEvent, DndDropArrive, DndEvent, KeyEvent, Modifiers, MouseButton, MouseEvent, MouseEventKind};
+ 
+ // --- ClipboardEvent
+ impl UserData for ClipboardEvent {
+@@ -64,6 +64,10 @@ impl UserData for MouseEvent {
+ 			use MouseEventKind as K;
+ 			Ok(matches!(me.kind, K::Down(b) | K::Up(b) | K::Drag(b) if b == MouseButton::Middle))
+ 		});
++		// Modifiers held during event, for Ctrl+click and Shift+click.
++		fields.add_field_method_get("is_ctrl", |_, me| Ok(me.modifiers.contains(Modifiers::CONTROL)));
++		fields.add_field_method_get("is_shift", |_, me| Ok(me.modifiers.contains(Modifiers::SHIFT)));
++		fields.add_field_method_get("is_alt", |_, me| Ok(me.modifiers.contains(Modifiers::ALT)));
+ 	}
+ }
+ 
