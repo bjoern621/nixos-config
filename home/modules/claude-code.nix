@@ -142,7 +142,7 @@ in
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${patchJson} $HOME/.claude/settings.json \
       --arg cmd ${lib.getExe statusline} \
-      '.statusLine = { type: "command", command: $cmd }'
+      '.statusLine = { type: "command", command: $cmd } | .tui = "fullscreen"'
     run ${patchJson} $HOME/.claude.json \
       --argjson servers ${lib.escapeShellArg (builtins.toJSON mcpServers)} \
       '.mcpServers = (.mcpServers // {}) + $servers'
