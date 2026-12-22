@@ -12,6 +12,9 @@
           # Change directory prompt opens on current dir.
           # Upstream opens it empty for local dirs.
           ./cd-prefill.patch
+          # Left and Right move focus between Yes and No in confirm dialogs, Enter submits focused one.
+          # Upstream buttons take no focus.
+          ./confirm-focus.patch
         ];
       });
     };
@@ -56,6 +59,25 @@
         on = "<C-v>";
         run = "paste";
         desc = "Paste yanked files";
+      }
+    ];
+
+    # --focused and focus come from confirm-focus.patch.
+    keymap.confirm.prepend_keymap = [
+      {
+        on = "<Left>";
+        run = "focus prev";
+        desc = "Focus Yes";
+      }
+      {
+        on = "<Right>";
+        run = "focus next";
+        desc = "Focus No";
+      }
+      {
+        on = "<Enter>";
+        run = "close --focused";
+        desc = "Submit the focused button";
       }
     ];
 

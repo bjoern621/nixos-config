@@ -1,0 +1,179 @@
+diff --git a/yazi-actor/src/confirm/close.rs b/yazi-actor/src/confirm/close.rs
+index d767c6e..504bcf9 100644
+--- a/yazi-actor/src/confirm/close.rs
++++ b/yazi-actor/src/confirm/close.rs
+@@ -13,7 +13,8 @@ impl Actor for Close {
+ 	const NAME: &str = "close";
+ 
+ 	fn act(cx: &mut Ctx, form: Self::Form) -> Result<Data> {
+-		cx.confirm.token.complete(form.submit);
++		let submit = form.submit || (form.focused && cx.confirm.button == 0);
++		cx.confirm.token.complete(submit);
+ 		cx.confirm.visible = false;
+ 		succ!(render!());
+ 	}
+diff --git b/yazi-actor/src/confirm/focus.rs b/yazi-actor/src/confirm/focus.rs
+new file mode 100644
+index 0000000..6d14fd9
+--- /dev/null
++++ b/yazi-actor/src/confirm/focus.rs
+@@ -0,0 +1,29 @@
++use anyhow::Result;
++use yazi_macro::{render, succ};
++use yazi_parser::ArrowForm;
++use yazi_shared::data::Data;
++use yazi_widgets::Step;
++
++use crate::{Actor, Ctx};
++
++pub struct Focus;
++
++impl Actor for Focus {
++	type Form = ArrowForm;
++
++	const NAME: &str = "focus";
++
++	fn act(cx: &mut Ctx, form: Self::Form) -> Result<Data> {
++		let confirm = &mut cx.core.confirm;
++
++		let old = confirm.button;
++		confirm.button = match form.step {
++			Step::Prev | Step::Top => 0,
++			Step::Next | Step::Bot => 1,
++			Step::Offset(n) => (old as isize + n).clamp(0, 1) as usize,
++			Step::Percent(_) | Step::Vp(_) => old,
++		};
++
++		succ!(render!(old != confirm.button));
++	}
++}
+diff --git a/yazi-actor/src/confirm/mod.rs b/yazi-actor/src/confirm/mod.rs
+index e0fc92a..dd49a40 100644
+--- a/yazi-actor/src/confirm/mod.rs
++++ b/yazi-actor/src/confirm/mod.rs
+@@ -1 +1 @@
+-yazi_macro::mod_flat!(arrow close show);
++yazi_macro::mod_flat!(arrow close focus show);
+diff --git a/yazi-actor/src/confirm/show.rs b/yazi-actor/src/confirm/show.rs
+index 6a4dd7f..4b47a52 100644
+--- a/yazi-actor/src/confirm/show.rs
++++ b/yazi-actor/src/confirm/show.rs
+@@ -22,6 +22,7 @@ impl Actor for Show {
+ 
+ 		confirm.position = form.cfg.position;
+ 		confirm.offset = 0;
++		confirm.button = 0;
+ 
+ 		confirm.token = form.token;
+ 		confirm.visible = true;
+diff --git a/yazi-core/src/confirm/confirm.rs b/yazi-core/src/confirm/confirm.rs
+index aec6faa..4ae87e6 100644
+--- a/yazi-core/src/confirm/confirm.rs
++++ b/yazi-core/src/confirm/confirm.rs
+@@ -11,6 +11,8 @@ pub struct Confirm {
+ 
+ 	pub position: Position,
+ 	pub offset:   usize,
++	// Focused button: 0 for Yes, 1 for No.
++	pub button:   usize,
+ 
+ 	pub token:   CompletionToken,
+ 	pub visible: bool,
+diff --git a/yazi-fm/src/confirm/buttons.rs b/yazi-fm/src/confirm/buttons.rs
+index 9049d5b..4d4a5ca 100644
+--- a/yazi-fm/src/confirm/buttons.rs
++++ b/yazi-fm/src/confirm/buttons.rs
+@@ -2,7 +2,8 @@ use ratatui_core::{buffer::Buffer, layout::{Constraint, Rect}, text::Span, widge
+ use ratatui_widgets::paragraph::Paragraph;
+ use yazi_config::THEME;
+ 
+-pub(crate) struct Buttons;
++// Focused button index. Takes btn_yes style, other button btn_no.
++pub(crate) struct Buttons(pub(crate) usize);
+ 
+ impl Widget for Buttons {
+ 	fn render(self, area: Rect, buf: &mut Buffer) {
+@@ -10,11 +11,12 @@ impl Widget for Buttons {
+ 			ratatui_core::layout::Layout::horizontal([Constraint::Fill(1), Constraint::Fill(1)])
+ 				.split(area);
+ 		let labels = THEME.confirm.btn_labels.load();
++		let style = |i| if i == self.0 { THEME.confirm.btn_yes.get() } else { THEME.confirm.btn_no.get() };
+ 
+-		Paragraph::new(Span::raw(&labels[0]).style(THEME.confirm.btn_yes.get()))
++		Paragraph::new(Span::raw(&labels[0]).style(style(0)))
+ 			.centered()
+ 			.render(chunks[0], buf);
+-		Paragraph::new(Span::raw(&labels[1]).style(THEME.confirm.btn_no.get()))
++		Paragraph::new(Span::raw(&labels[1]).style(style(1)))
+ 			.centered()
+ 			.render(chunks[1], buf);
+ 	}
+diff --git a/yazi-fm/src/confirm/confirm.rs b/yazi-fm/src/confirm/confirm.rs
+index 3ff88e8..e2ef346 100644
+--- a/yazi-fm/src/confirm/confirm.rs
++++ b/yazi-fm/src/confirm/confirm.rs
+@@ -41,6 +41,6 @@ impl Widget for Confirm<'_> {
+ 
+ 		super::Body::new(self.core, body_border).render(chunks[0], buf);
+ 		super::List::new(self.core).render(chunks[1], buf);
+-		super::Buttons.render(chunks[2], buf);
++		super::Buttons(confirm.button).render(chunks[2], buf);
+ 	}
+ }
+diff --git a/yazi-fm/src/executor.rs b/yazi-fm/src/executor.rs
+index aa943ce..bb4a40e 100644
+--- a/yazi-fm/src/executor.rs
++++ b/yazi-fm/src/executor.rs
+@@ -306,6 +306,7 @@ impl<'a> Executor<'a> {
+ 		}
+ 
+ 		on!(arrow);
++		on!(focus);
+ 		on!(show);
+ 		on!(close);
+ 
+diff --git a/yazi-parser/src/confirm/close.rs b/yazi-parser/src/confirm/close.rs
+index fc2065e..4568082 100644
+--- a/yazi-parser/src/confirm/close.rs
++++ b/yazi-parser/src/confirm/close.rs
+@@ -3,15 +3,17 @@ use yazi_shared::event::ActionCow;
+ 
+ #[derive(Debug, Default)]
+ pub struct CloseForm {
+-	pub submit: bool,
++	pub submit:  bool,
++	// Submits when Yes holds focus.
++	pub focused: bool,
+ }
+ 
+ impl From<ActionCow> for CloseForm {
+-	fn from(a: ActionCow) -> Self { Self { submit: a.bool("submit") } }
++	fn from(a: ActionCow) -> Self { Self { submit: a.bool("submit"), focused: a.bool("focused") } }
+ }
+ 
+ impl From<bool> for CloseForm {
+-	fn from(submit: bool) -> Self { Self { submit } }
++	fn from(submit: bool) -> Self { Self { submit, focused: false } }
+ }
+ 
+ impl FromLua for CloseForm {
+diff --git a/yazi-parser/src/spark/spark.rs b/yazi-parser/src/spark/spark.rs
+index 06efa87..d1f72e1 100644
+--- a/yazi-parser/src/spark/spark.rs
++++ b/yazi-parser/src/spark/spark.rs
+@@ -110,6 +110,7 @@ pub enum Spark<'a> {
+ 	// Confirm
+ 	ConfirmArrow(crate::ArrowForm),
+ 	ConfirmClose(crate::confirm::CloseForm),
++	ConfirmFocus(crate::ArrowForm),
+ 	ConfirmShow(Box<crate::confirm::ShowForm>),
+ 
+ 	// Help
+@@ -314,6 +315,7 @@ impl<'a> IntoLua for Spark<'a> {
+ 			// Confirm
+ 			Self::ConfirmArrow(b) => b.into_lua(lua),
+ 			Self::ConfirmClose(b) => b.into_lua(lua),
++			Self::ConfirmFocus(b) => b.into_lua(lua),
+ 			Self::ConfirmShow(b) => b.into_lua(lua),
+ 
+ 			// Help
