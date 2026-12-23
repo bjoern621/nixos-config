@@ -26,6 +26,7 @@
 
     plugins.smart-enter = ./smart-enter.yazi;
     plugins.shift-select = ./shift-select.yazi;
+    plugins.folder-sort = ./folder-sort.yazi;
     initLua = ./init.lua;
 
     keymap.mgr.prepend_keymap = [

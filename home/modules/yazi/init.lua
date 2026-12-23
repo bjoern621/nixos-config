@@ -1,3 +1,5 @@
+require("folder-sort"):setup()
+
 -- Status bar drops mode, hovered size and scroll percent.
 -- IDs from yazi's Status component.
 Status:children_remove(1, Status.LEFT)
