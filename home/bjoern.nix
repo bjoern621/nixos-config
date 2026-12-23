@@ -16,6 +16,7 @@
     ./modules/terminal-drop.nix
     ./modules/vscode.nix
     ./modules/claude-code.nix
+    ./modules/t3code.nix
     ./modules/bitwarden.nix
     ./modules/calendar.nix
     ./modules/git.nix

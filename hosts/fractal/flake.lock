@@ -718,6 +718,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-t3code": {
+      "locked": {
+        "lastModified": 1797827871,
+        "narHash": "sha256-3A3rYHvTJ1fua7N/pdD0hBkGEr9vENZAD5J+Fe88lZ8=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "8c8dde088462caef9919d6aa7cbb4ff7395c211a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "8c8dde0884",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1792886117,
@@ -825,6 +841,7 @@
         "nix-search-tv": "nix-search-tv",
         "nixd": "nixd",
         "nixpkgs": "nixpkgs_3",
+        "nixpkgs-t3code": "nixpkgs-t3code",
         "quickshell": "quickshell",
         "sops-nix": "sops-nix",
         "ttydnd": "ttydnd"

@@ -4,6 +4,10 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
+    # Master commit with T3 Code 0.1.17, prebuilt on cache.nixos.org.
+    # home/modules/t3code.nix takes channel version once it catches up.
+    nixpkgs-t3code.url = "github:nixos/nixpkgs/8c8dde0884";
+
     # No nixpkgs.follows: cachix serves only builds against hyprland's own nixpkgs pin,
     # and unstable stdenv or glaze drift breaks the hypr stack.
     hyprland.url = "github:hyprwm/Hyprland";
