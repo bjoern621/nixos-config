@@ -13,5 +13,6 @@
     usbutils # lsusb
     brightnessctl # backlight control (used by Hyprland brightness keys)
     tldr # tldr cmd (summary pages)
+    t3code # T3 Code, desktop GUI for coding agents (Codex, Claude Code)
   ];
 }
