@@ -1,16 +1,9 @@
 .pragma library
 
-// Stylized weather sky behind SkyScene.qml.
-// Layered flat-landscape: 3-stop time-of-day sky, sun/moon behind parallax hills,
-// two-tone clouds, stylized rain/snow/fog/lightning. Hour-driven; condition
-// comes from the forecast. scene(h,inp) derives the per-frame values every layer
-// reads. The still layers paint on a Canvas: paintBack, paintHills, paintVignette.
-// Clouds, fog bands and birds paint their own small textures (paintPuff, paintFog,
-// paintBird); the QML moves them. Hill shapes and lightning state live in a plain
-// object P owned by SkyScene.qml; seed(P,w,h) fills it, stepStorm advances the flash.
-//
-// Qt Context2D note: ellipse(x,y,w,h) takes a bounding box, not HTML5's
-// (cx,cy,rx,ry,rot,a,b). fillEllipse wraps that. arc() matches HTML5.
+// Colors, light and weather of the painted sky in SkyScene.qml. Hour-driven; condition
+// comes from the forecast. scene(h,inp) derives the values every layer reads, colors
+// included. SkyPaint.js paints strokes without color, shaders/paint.frag adds these colors.
+// Lightning state lives in a plain object P owned by SkyScene.qml; stepStorm advances it.
 
 // Reference sun times the sky palette + arc geometry are tuned around. The real
 // sunrise/sunset come from the forecast; warp() maps clock hour into this frame
@@ -43,8 +36,8 @@ function solar(doy, lat) {
 function lerp(a, b, f) { return a + (b - a) * f; }
 
 // OKLab perceptual color space (Björn Ottosson). Every color blend runs through it
-// so gradients and mixes move on a natural hue/lightness path, not the greyed
-// midpoint sRGB interpolation gives between saturated colors.
+// so mixes move on a natural hue/lightness path, not the greyed midpoint
+// sRGB interpolation gives between saturated colors.
 function _srgbLin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 function _linSrgb(c) { c = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return c < 0 ? 0 : (c > 1 ? 255 : c * 255); }
 function _toLab(c) {
@@ -65,36 +58,30 @@ function _fromLab(L) {
             _linSrgb(-1.2684380046*l + 2.6097574011*m - 0.3413193965*s),
             _linSrgb(-0.0041960863*l - 0.7034186147*m + 1.7076147010*s)];
 }
-// Perceptual color lerp, same signature as the old sRGB version. Every caller and
-// gradient stop interpolates in OKLab through this one function.
+// Perceptual color lerp. Every blend of two colors runs through it.
 function lc(a, b, f) {
     var la = _toLab(a), lb = _toLab(b);
-    var o = _fromLab([la[0]+(lb[0]-la[0])*f, la[1]+(lb[1]-la[1])*f, la[2]+(lb[2]-la[2])*f]);
-    return [Math.round(o[0]), Math.round(o[1]), Math.round(o[2])];
+    return _fromLab([la[0]+(lb[0]-la[0])*f, la[1]+(lb[1]-la[1])*f, la[2]+(lb[2]-la[2])*f]);
 }
-// Densify a linear-gradient segment p0..p1 with OKLab-interpolated stops, so Qt's
-// per-stop sRGB fill tracks the perceptual path between the two colors.
-function skyStops(g, c0, c1, p0, p1) {
-    for (var i = 0; i <= 6; i++) { var f = i / 6; g.addColorStop(p0 + (p1 - p0) * f, rgba(lc(c0, c1, f))); }
-}
-function rgba(c, a) { return "rgba(" + (c[0]|0) + "," + (c[1]|0) + "," + (c[2]|0) + "," + (a == null ? 1 : a) + ")"; }
+// Color as shaders/paint.frag takes it: OKLab in xyz, w free for a strength.
+function paintColor(c, w) { var l = _toLab(c); return Qt.vector4d(l[0], l[1], l[2], w || 0); }
 function shade(c, f) { return [c[0]*f, c[1]*f, c[2]*f]; }
 
 function isDay(h) { return h >= SUNR && h < SUNS; }
 
 // 3-stop sky keyframes [hour, top, mid, horizon], from sunrise/sunset palettes.
 var SKY = [
-    [0,   [11,18,51],  [18,28,74],  [37,52,92]],
-    [4.5, [23,32,71],  [55,52,104], [120,86,120]],
-    [6,   [31,58,134], [91,111,176],[240,164,99]],
-    [7.5, [39,111,198],[107,160,221],[255,212,136]],
-    [10,  [30,103,200],[92,155,230],[191,226,244]],
-    [13,  [24,95,207], [79,151,232],[201,230,247]],
-    [16,  [30,99,192], [91,147,218],[207,224,238]],
-    [18,  [43,63,134], [214,118,90],[255,206,127]],
-    [19.5,[33,26,84],  [176,71,95], [255,157,77]],
-    [21,  [19,26,64],  [54,47,99],  [109,74,110]],
-    [24,  [11,18,51],  [18,28,74],  [37,52,92]]
+    [0,   [14,22,58],  [26,42,92],  [52,74,122]],
+    [4.5, [30,40,88],  [74,68,124], [150,106,136]],
+    [6,   [62,92,160], [156,140,186],[255,190,132]],
+    [7.5, [84,144,206],[156,190,222],[255,224,170]],
+    [10,  [64,138,208],[128,184,228],[224,234,228]],
+    [13,  [48,122,204],[108,176,232],[212,234,240]],
+    [16,  [70,134,196],[140,182,214],[240,226,196]],
+    [18,  [74,92,158], [220,142,124],[255,208,134]],
+    [19.5,[56,48,116], [198,92,108],[255,166,92]],
+    [21,  [26,34,80],  [70,62,118], [136,92,126]],
+    [24,  [14,22,58],  [26,42,92],  [52,74,122]]
 ];
 function skyAt(h) {
     var a, b, f;
@@ -123,11 +110,11 @@ function tintSeason(sky, season) {
 }
 
 var SEV = { clear:0, partly:0.12, cloudy:0.46, fog:0.5, rain:0.66, snow:0.44, thunder:0.82 };
-function grade(sky, sev, base) {
-    if (sev <= 0) return sky;
-    var slate = (base === "rain" || base === "thunder") ? [58,74,104] : [92,100,116];
-    var m = sev * 0.55, d = 1 - sev * 0.24;
-    return { top: shade(lc(sky.top,slate,m*0.7),d), mid: shade(lc(sky.mid,slate,m),d), hor: shade(lc(sky.hor,slate,m*0.85),d) };
+// Bad weather pulls the sky toward one gray, darker at night and under rain.
+function grade(sky, S) {
+    if (S.sev <= 0) return sky;
+    var slate = lc([34,42,70], S.storming ? [74,84,112] : S.raining ? [106,118,140] : [146,158,178], S.dl), m = S.sev * 0.92;
+    return { top: lc(sky.top,slate,m), mid: lc(sky.mid,slate,m), hor: lc(sky.hor,lc(slate,[232,234,238],0.35*S.dl),m*0.8) };
 }
 // 0 at night, 1 by day, one ramp through each twilight.
 function daylight(h) {
@@ -135,19 +122,111 @@ function daylight(h) {
     return ease((h - SUNR + 1.2) / 1.5) * ease((SUNS + 1.2 - h) / 1.5);
 }
 
-function seed(P, w, h) {
-    var rnd = Math.random;
-    P.flash = 0; P.boltPts = null; P.nextBolt = BOLT_GAP_MS + rnd()*BOLT_JITTER_MS; P.w = w; P.h = h;
-    P.hills = [
-        { by:0.70, amp:0.045, f1:0.010, p1:rnd()*6.28, f2:0.021, p2:rnd()*6.28, sh:0.74 },
-        { by:0.80, amp:0.060, f1:0.008, p1:rnd()*6.28, f2:0.019, p2:rnd()*6.28, sh:0.52 },
-        { by:0.90, amp:0.075, f1:0.006, p1:rnd()*6.28, f2:0.015, p2:rnd()*6.28, sh:0.32 }
-    ];
-}
-function ensure(P, w, h) { if (!P.hills || P.w !== w || P.h !== h) seed(P, w, h); }
+// Paints of the land by season: [deep, mid, lit] in white light.
+var LAND = {
+    field: {
+        spring: [[84,122,62],[136,168,84],[214,196,150]],
+        summer: [[150,120,54],[214,178,86],[240,222,168]],
+        autumn: [[112,84,58],[170,126,76],[222,192,146]],
+        winter: [[98,92,82],[146,136,112],[206,196,176]],
+        snow:   [[136,160,206],[212,222,240],[242,238,238]]
+    },
+    plain: {
+        spring: [[46,84,64],[122,160,92],[188,202,122]],
+        summer: [[44,82,60],[140,162,88],[226,196,106]],
+        autumn: [[92,66,52],[160,132,84],[214,168,92]],
+        winter: [[66,68,74],[128,130,114],[176,170,144]],
+        snow:   [[78,92,124],[200,212,236],[240,242,248]]
+    },
+    trees: {
+        spring: [[34,72,56],[94,146,70],[186,204,104]],
+        summer: [[20,60,58],[54,122,72],[164,194,88]],
+        autumn: [[98,50,38],[206,122,44],[248,194,86]],
+        winter: [[52,46,54],[110,94,86],[172,150,126]],
+        snow:   [[56,62,84],[140,152,180],[244,246,252]]
+    }
+};
+var RIDGE = [[78,94,142],[132,146,184],[206,204,214]], RIDGE_SNOW = [[104,122,168],[182,194,222],[248,248,252]];
+var MILL = [[70,46,50],[158,112,88],[246,226,196]];
 
-function fillEllipse(ctx, cx, cy, rx, ry) { ctx.beginPath(); ctx.ellipse(cx-rx, cy-ry, rx*2, ry*2); ctx.fill(); }
-function fillCircle(ctx, cx, cy, r) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); }
+// Weights of the four seasons, sum 1. Southern latitudes run half a year ahead.
+function seasons(doy, lat) {
+    var a = 2 * Math.PI / 365 * (doy - 81) + (lat < 0 ? Math.PI : 0), s = Math.sin(a), c = Math.cos(a);
+    var w = { summer: Math.max(0, s), winter: Math.max(0, -s), spring: Math.max(0, c), autumn: Math.max(0, -c) };
+    var sum = w.summer + w.winter + w.spring + w.autumn;
+    for (var k in w) w[k] /= sum;
+    return w;
+}
+function inSeason(paints, weights) {
+    return [0,1,2].map(function (i) {
+        var lab = [0,0,0];
+        for (var k in weights) {
+            var l = _toLab(paints[k][i]);
+            for (var j = 0; j < 3; j++) lab[j] += l[j] * weights[k];
+        }
+        return _fromLab(lab);
+    });
+}
+// Paint under a colored light, seen through air. haze: 0 paint alone, 1 air alone.
+function ramp(paints, light, air, haze) {
+    return paints.map(function (c) {
+        return paintColor(lc([c[0]*light[0]/255, c[1]*light[1]/255, c[2]*light[2]/255], air, haze || 0));
+    });
+}
+
+// Sun, moon and the light over the scene. x in shares of the width, y and r in px,
+// disc and light: strengths. low: 0 noon .. 1 horizon and night, warms every color.
+// Past the horizon the sun fades over the twilight, then the moon takes over the light.
+function bodies(hour, h, sev, altScale, phase) {
+    var topY = h * 0.13, foot = h * 0.72, a = clamp(1-sev*0.9,0,1);
+    // p: share of the day passed. np: share of the night passed. dark: hours to the nearer end of the night.
+    var p = clamp((hour-SUNR)/(SUNS-SUNR),0,1), nh = hour < SUNR ? hour+24 : hour, np = clamp((nh-SUNS)/(SUNR+24-SUNS),0,1);
+    var dark = isDay(hour) ? 0 : Math.min(nh-SUNS, SUNR+24-nh), dusk = clamp(1-dark/1.2,0,1);
+    // The noon-sun fraction scales the height: low in winter, still clear of the ridge.
+    var arc = Math.sin(p*Math.PI), low = 1-arc;
+    var sun = { x: p, y: foot - arc*(0.25+0.75*altScale)*(foot-topY) + dark*h*0.12, r: h*(0.058 + 0.026*low), disc: a*(1-sev*0.75)*dusk };
+    var moon = { x: np, y: foot - Math.sin(np*Math.PI)*(foot-topY), r: h*0.058, disc: isDay(hour) ? 0 : (1-sev*0.62)*clamp(dark/0.8,0,1) };
+    // Light tracks illumination: a full moon halos brightly, a new moon barely.
+    var litFrac = (1 - Math.cos(2*Math.PI*phase)) / 2, sunlit = dusk > 0, from = sunlit ? sun : moon;
+    return { sun: sun, moon: moon, low: low, sunlit: sunlit, lightX: from.x, lightY: from.y,
+             light: sunlit ? 0.9*a*dusk*dusk : (1-sev*0.7)*(0.08+0.42*litFrac)*clamp(dark-1.2,0,1) };
+}
+
+// Colors of every layer: a [deep, mid, lit] ramp each, and the light on them.
+function palette(sky, bodies, S, weights) {
+    var gray = [188,196,212], snowing = S.snowing, wet = S.storming ? 0.66 : S.raining ? 0.8 : 1;
+    var day = lc(lc([255,250,240], sky.hor, 0.6*bodies.low), gray, S.sev*0.6);
+    var light = shade(lc([58,72,122], day, S.dl), wet);
+    var air = S.fogging ? lc([74,86,118], lc([222,226,230], sky.hor, 0.35), S.dl) : lc(sky.hor, sky.mid, 0.45);
+    if (S.fogging)
+        sky = { top: lc(sky.top, air, 0.35), mid: lc(sky.mid, air, 0.7), hor: air };
+    var murk = S.fogging ? 0.5 : (S.raining || snowing ? 0.22 : 0);
+    function land(kind) { return inSeason(LAND[kind], snowing ? { snow: 1 } : weights); }
+    var warm = bodies.low*bodies.low;
+    var glow = bodies.sunlit ? lc([255,252,238], [255,196,122], warm) : [176,196,230];
+    var core = lc([255,253,240], [255,98,62], warm), ring = lc([255,218,138], [255,170,92], warm);
+    var storm = S.storming ? [66,74,102] : S.raining ? [84,94,120] : [164,172,190];
+    var cloudLit = lc(lc([255,253,248], sky.hor, 0.55*bodies.low), storm, S.sev*0.85), cloudDeep = lc(lc([164,190,222], sky.mid, 0.6*bodies.low), shade(storm, 0.66), S.sev*0.9);
+    var nightLit = shade(lc([104,122,166], sky.mid, 0.25), 1 - S.sev*0.3), nightDeep = [38,50,92];
+    var top = lc(nightLit, cloudLit, S.dl), under = lc(nightDeep, cloudDeep, S.dl);
+    if (S.fogging) { top = lc(top, air, 0.55); under = lc(under, air, 0.65); }
+    return {
+        sky: [paintColor(sky.top), paintColor(sky.mid), paintColor(sky.hor)],
+        sun: [paintColor(lc(sky.mid, ring, 0.6)), paintColor(ring), paintColor(core)],
+        moon: [paintColor([92,116,172]), paintColor([170,186,216]), paintColor([248,244,226])],
+        ridge: ramp(snowing ? RIDGE_SNOW : RIDGE, light, air, clamp(0.36 + murk, 0, 0.88)),
+        plain: ramp(land("plain"), light, air, 0.14 + murk),
+        field: ramp(land("field"), light, air, murk*0.35),
+        trees: ramp(land("trees"), light, air, 0.04 + murk*0.4),
+        mill: ramp(MILL, light, air, 0.04 + murk*0.4),
+        cloud: [paintColor(under), paintColor(lc(under, top, 0.6)), paintColor(top)],
+        fog: ramp([[196,206,220],[222,226,232],[246,244,240]], light, air, 0.3),
+        glow: paintColor(glow, bodies.light),
+        // Light on the land below the sun.
+        shine: paintColor(lc(glow, core, 0.4), bodies.light*(bodies.sunlit ? 0.16 + 0.3*bodies.low : 0.3)),
+        flash: paintColor([255,250,226], 1)
+    };
+}
 
 // Derived scene values, computed once per input change and read by every layer.
 function scene(h, inp) {
@@ -167,17 +246,17 @@ function scene(h, inp) {
     // and it climbs with intensity toward a downpour.
     var rainFloor = base === "thunder" ? 90 : 45;
     var raining = base === "rain" || base === "thunder";
-    return {
-        base: base, hour: hour, sev: sev, dl: dl, altScale: sol.altScale,
-        sky: grade(tintSeason(skyAt(hour), sol.season), sev, base),
-        horizonPix: h * 0.68,
-        moon: inp.moon || 0,
+    var S = {
+        sev: sev, dl: dl,
         starAlpha: (1 - dl) * (1 - sev * 0.7),
         cloudCount: clamp(Math.max(Math.round((inp.cloud || 0) * 9), cloudFloor), 0, 9),
+        cloudOpacity: { clear:0.85, partly:0.97 }[base] || 0.97,
         // Drift scales with wind and keeps the cloud's own base speed as a calm floor.
         driftMag: 0.4 + Math.abs(windX) * 1.6,
         driftDir: windX < 0 ? -1 : 1,
-        birds: (base === "clear" || base === "partly") && isDay(hour) && sev < 0.2,
+        // Degrees per frame. A mill faces the wind, so speed alone counts.
+        sailTurn: 0.4 + clamp((inp.wind || 0) / 30, 0, 2) * 4,
+        birds: (base === "clear" || base === "partly") && isDay(hour),
         raining: raining,
         rainCount: raining ? Math.round(clamp(rainFloor + (inp.precip || 0) * 26, rainFloor, 170)) : 0,
         slant: 1.5 + windX * 4,   // horizontal advance per frame, signed by wind
@@ -187,157 +266,45 @@ function scene(h, inp) {
         fogging: base === "fog",
         storming: base === "thunder"
     };
+    S.bodies = bodies(hour, h, sev, sol.altScale, inp.moon || 0);
+    S.colors = palette(grade(tintSeason(skyAt(hour), sol.season), S), S.bodies, S, seasons(inp.doy || 81, inp.lat || 0));
+    return S;
 }
 
-// Sky gradient + sun/moon.
-function paintBack(ctx, w, h, S) {
-    ctx.clearRect(0, 0, w, h);
-    var g = ctx.createLinearGradient(0, 0, 0, h);
-    skyStops(g, S.sky.top, S.sky.mid, 0, 0.52);
-    skyStops(g, S.sky.mid, S.sky.hor, 0.52, 1);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    drawBody(ctx, S.hour, S.base, w, h, S.horizonPix, S.sev, S.dl, S.altScale, S.moon);
-}
-
-
-// Hills in front of the clouds.
-function paintHills(ctx, w, h, S, P) {
-    ensure(P, w, h);
-    ctx.clearRect(0, 0, w, h);
-    drawHills(ctx, w, h, S.sky.hor, S.dl, P);
-}
-
-
-// Edge darkening over everything. Size alone shapes it.
+// Edge darkening over everything, an ellipse as wide as the scene. Size alone shapes it.
 function paintVignette(ctx, w, h) {
     ctx.clearRect(0, 0, w, h);
-    var vg = ctx.createRadialGradient(w/2, h*0.44, h*0.3, w/2, h*0.5, h*0.95);
-    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.24)");
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-}
-
-function drawBody(ctx, hour, base, w, h, horizonPix, sev, dl, altScale, phase) {
-    var topY = h * 0.13;
-    if (isDay(hour)) {
-        // arc: time-of-day, 0 at rise/set and 1 at noon; drives disc size + warmth.
-        // alt: seasonal height, arc scaled by the noon-sun fraction (low in winter).
-        var p = clamp((hour-SUNR)/(SUNS-SUNR),0,1);
-        var arc = Math.sin(p*Math.PI), low = 1 - arc, alt = arc * (altScale == null ? 1 : altScale);
-        var cx = p*w, cy = horizonPix - alt*(horizonPix-topY), R = (h*0.055) + (h*0.03)*low, a = clamp(1-sev*0.9,0,1);
-        if (a <= 0.03) return;
-        var discA = a * (1 - sev);
-        var core = lc([255,248,220],[255,168,96], low*0.9);
-        var gl = ctx.createRadialGradient(cx,cy,R*0.4,cx,cy,R*5.5);
-        gl.addColorStop(0, rgba(core,0.5*a)); gl.addColorStop(0.4, rgba(lc(core,[255,150,70],0.6),0.2*a)); gl.addColorStop(1, rgba(core,0));
-        ctx.fillStyle = gl; fillCircle(ctx, cx, cy, R*5.5);
-        ctx.fillStyle = rgba(core, discA); fillCircle(ctx, cx, cy, R);
-    } else {
-        var nh = hour < SUNR ? hour+24 : hour, np = clamp((nh-SUNS)/((SUNR+24)-SUNS),0,1), na = Math.sin(np*Math.PI);
-        var mx = np*w, my = horizonPix - na*(horizonPix-topY), R2 = h*0.05, a2 = 1 - sev*0.55;
-        var moon = [236,240,250];
-        // Glow tracks illumination: a full moon halos brightly, a new moon barely.
-        var litFrac = (1 - Math.cos(2*Math.PI*(phase||0))) / 2;
-        var hg = ctx.createRadialGradient(mx,my,R2*0.6,mx,my,R2*3.2);
-        hg.addColorStop(0, rgba(moon, 0.28*a2*(0.15+0.85*litFrac))); hg.addColorStop(1, rgba(moon,0));
-        ctx.fillStyle = hg; fillCircle(ctx, mx, my, R2*3.2);
-        ctx.fillStyle = rgba(moon,a2); fillCircle(ctx, mx, my, R2);
-        ctx.fillStyle = rgba(shade(moon,0.86), a2*0.6);
-        fillCircle(ctx, mx-R2*0.3, my-R2*0.2, R2*0.16);
-        fillCircle(ctx, mx+R2*0.25, my+R2*0.1, R2*0.12);
-        fillCircle(ctx, mx-R2*0.05, my+R2*0.35, R2*0.1);
-        // Real phase: sky-colored shadow over the unlit part, so it blends into night.
-        var sky = grade(skyAt(hour), sev, base);
-        drawMoonShadow(ctx, mx, my, R2, phase || 0, rgba(sky.mid, 1));
-    }
-}
-
-// Cover the moon's unlit part with the sky color. phase 0..1 (0/1 new, 0.5 full).
-// The terminator is an ellipse: at each row its x is cos(2*pi*phase) * half-width,
-// so the lit lune grows from new to full and the shadow sits on the trailing side.
-function drawMoonShadow(ctx, cx, cy, R, phase, style) {
-    if ((1 - Math.cos(2 * Math.PI * phase)) / 2 >= 0.985) return;  // full moon: nothing to hide
-    var c = Math.cos(2 * Math.PI * phase), waxing = phase < 0.5;
-    ctx.fillStyle = style;
-    var step = Math.max(1, R / 18);
-    for (var y = -R; y <= R; y += step) {
-        var wd = Math.sqrt(Math.max(0, R * R - y * y));
-        var xL = waxing ? -wd : -c * wd, xR = waxing ? c * wd : wd;
-        if (xR > xL) ctx.fillRect(cx + xL, cy + y - step * 0.5, xR - xL, step + 1);
-    }
-}
-
-function cloudColors(S) {
-    var day = [240,244,251], night = [92,102,132];
-    var base0 = lc(night, day, S.dl), storm = (S.base === "rain" || S.base === "thunder") ? [74,82,104] : [150,156,170];
-    var col = lc(base0, storm, S.sev*0.92);
-    return { col: col, hi: lc(col, [255,255,255], 0.2+S.dl*0.12), under: shade(col, 0.82), op: { clear:0.62, partly:0.8 }[S.base] || 0.96 };
-}
-// One cloud into its own texture. The box spans 100s x 43s with the puff centre
-// at (50s, 19s), the extent of the widest and tallest ellipses below plus a pixel.
-function paintPuff(ctx, w, h, s, c) {
-    ctx.clearRect(0, 0, w, h);
-    var cx = 50 * s, cy = 19 * s;
-    ctx.save(); ctx.globalAlpha = c.op;
-    var body = [[0,4,1.0],[-22,6,0.72],[22,6,0.72],[-38,10,0.5],[38,10,0.5]], i;
-    ctx.fillStyle = rgba(c.under);
-    for (i = 0; i < body.length; i++) fillEllipse(ctx, cx+body[i][0]*s, cy+(body[i][1]+3)*s, body[i][2]*22*s, body[i][2]*16*s);
-    ctx.fillStyle = rgba(c.col);
-    for (i = 0; i < body.length; i++) fillEllipse(ctx, cx+body[i][0]*s, cy+body[i][1]*s, body[i][2]*22*s, body[i][2]*17*s);
-    var top = [[-6,-6,0.7],[12,-8,0.62],[-20,-2,0.5],[0,-11,0.5]];
-    ctx.fillStyle = rgba(c.hi);
-    for (i = 0; i < top.length; i++) fillEllipse(ctx, cx+top[i][0]*s, cy+top[i][1]*s, top[i][2]*20*s, top[i][2]*15*s);
+    ctx.save();
+    ctx.scale(w / 2, h / 2);
+    var vg = ctx.createRadialGradient(1, 0.95, 0.72, 1, 0.95, 1.42);
+    vg.addColorStop(0, "rgba(16,14,40,0)"); vg.addColorStop(1, "rgba(16,14,40,0.34)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, 2, 2);
     ctx.restore();
 }
 
-function drawHills(ctx, w, h, hor, dl, P) {
-    var warm = clamp((hor[0]-hor[2]-30)/150, 0, 0.6);
-    for (var li = 0; li < P.hills.length; li++) {
-        var L = P.hills[li], col = lc(shade(hor,L.sh), [16,20,34], (1-dl)*0.5+0.12);
-        ctx.fillStyle = rgba(col); ctx.beginPath(); ctx.moveTo(0, h);
-        var pts = [];
-        for (var xx = 0; xx <= w; xx += 6) {
-            var y = h*L.by + Math.sin(xx*L.f1+L.p1)*h*L.amp + Math.sin(xx*L.f2+L.p2)*h*L.amp*0.4;
-            pts.push([xx,y]); ctx.lineTo(xx, y);
-        }
-        ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
-        if (warm > 0.05 && li >= 1) {
-            ctx.strokeStyle = rgba([255,214,150], warm*(li===2?0.5:0.3)); ctx.lineWidth = 1.6; ctx.lineCap = "round";
-            ctx.beginPath();
-            for (var k = 0; k < pts.length; k++) { if (k === 0) ctx.moveTo(pts[k][0],pts[k][1]); else ctx.lineTo(pts[k][0],pts[k][1]); }
-            ctx.stroke();
-        }
-    }
-}
-
-
-// One fog band, 30px tall, the ellipse 18px wider than the scene on each side
-// so the sway never bares an edge.
-function paintFog(ctx, w, h, i) {
-    ctx.clearRect(0, 0, w, h);
-    var g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, "rgba(222,226,232,0)"); g.addColorStop(0.5, "rgba(222,226,232," + (0.3-i*0.05) + ")"); g.addColorStop(1, "rgba(222,226,232,0)");
-    ctx.fillStyle = g; fillEllipse(ctx, w/2, h/2, (w-36)*0.62, 15);
-}
-// One bird in a 10x10 box; fl is the wing lift in px, -3..3.
-function paintBird(ctx, fl) {
-    ctx.clearRect(0, 0, 10, 10);
-    ctx.strokeStyle = "rgba(30,36,50,0.5)"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(1, 5); ctx.lineTo(5, 4-fl); ctx.lineTo(9, 5); ctx.stroke();
-}
-// Glow is stacked wide strokes, widest and faintest first; a blur per frame
+// Glow around the bolt: stacked wide strokes, widest and faintest first; a blur per frame
 // would cost more than the rest of the scene.
-var BOLT_PASS = [[14,[255,246,180],0.10], [9,[255,246,180],0.18], [4,[255,255,255],1], [1.6,[180,210,255],1]];
+var BOLT_GLOW = [[16,[255,246,180],0.12], [9,[255,246,200],0.26]];
 
+// A bolt from the clouds to the land. P.boltPts: its middle line. P.boltBody: outline of the
+// stroke, broad at the top, ragged along the edges and thin at the foot.
 function strike(w, h, P) {
-    var x = Math.random()*w*0.6 + w*0.2, y = h*0.14, pts = [[x,y]];
-    for (var k = 0; k < 4; k++) { x += (Math.random()-0.5)*w*0.06; y += h*0.14; pts.push([x,y]); }
-    P.boltPts = pts.map(function (p) { return Qt.point(p[0], p[1]); }); P.flash = 1;
+    var x = Math.random()*w*0.6 + w*0.2, y = h*0.12, n = 9, mid = [], left = [], right = [];
+    P.boltX = x / w;
+    for (var k = 0; k <= n; k++) {
+        var half = (1 - k / n) * h * 0.017 + 0.4;
+        mid.push(Qt.point(x, y));
+        left.push(Qt.point(x - half * (0.4 + Math.random()), y));
+        right.unshift(Qt.point(x + half * (0.4 + Math.random()), y + Math.random()*3));
+        x += (Math.random()-0.5)*h*0.17; y += h*0.6/n;
+    }
+    P.boltPts = mid; P.boltBody = left.concat(right, [left[0]]); P.flash = 1;
 }
 
 // Advances flash decay and bolt timing on wall-clock time. Returns true on a new strike,
 // whose path then stays fixed for the strike's life: re-rolling it per frame reads as static.
 function stepStorm(P, w, h) {
-    ensure(P, w, h);
+    if (P.nextBolt === undefined) { P.flash = 0; P.nextBolt = BOLT_GAP_MS + Math.random()*BOLT_JITTER_MS; }
     // Clamp covers menu reopen after a long close, where P carries a stale timestamp.
     var now = Date.now(), dt = P.t ? clamp(now - P.t, 0, 120) : 33;
     P.t = now;
