@@ -29,6 +29,9 @@ Scope {
     // chooserWindow.height holds a placeholder while unmapped.
     readonly property int cardHeight: Math.round((chooserWindow.screen?.height ?? chooserWindow.height) * cardHeightRatio)
     readonly property int cardWidth: Math.round(cardHeight * cardAspect)
+    // Aspect of the card at center.
+    readonly property real focusAspect: 0.8
+    readonly property int focusExtraWidth: Math.round(cardHeight * focusAspect) - cardWidth
     // Sized for the tallest screen, so moving the chooser between monitors decodes nothing again.
     // Floor applies while Quickshell.screens is empty: sourceSize 0 decodes the originals at full size.
     readonly property int thumbnailHeight: Math.round(Quickshell.screens.reduce((tallest, s) => Math.max(tallest, s.height), 1080) * cardHeightRatio)
@@ -65,13 +68,13 @@ Scope {
         return wrapIndex(dist + n / 2) - n / 2;
     }
 
-    // Raised cosine: 1 at center, 0 from lensReach outwards.
-    function lensBell(dist) {
-        const progress = Math.min(Math.abs(dist) / lensReach, 1);
+    // Raised cosine: 1 at center, 0 from `reach` outwards.
+    function raisedCosine(dist, reach) {
+        const progress = Math.min(Math.abs(dist) / reach, 1);
         return (1 + Math.cos(Math.PI * progress)) / 2;
     }
 
-    // Integral of lensBell from center to `dist`, which must not be negative.
+    // Integral of the lens curve from center to `dist`, which must not be negative.
     function lensBellIntegral(dist) {
         const inside = Math.min(dist, lensReach);
         return inside / 2 + lensReach / (2 * Math.PI) * Math.sin(Math.PI * inside / lensReach);
@@ -79,17 +82,25 @@ Scope {
 
     // Scale of a card `dist` cards away from center, 1 at center.
     function lensScale(dist) {
-        return lensFloor + (1 - lensFloor) * lensBell(dist);
+        return lensFloor + (1 - lensFloor) * raisedCosine(dist, lensReach);
+    }
+
+    // Width of a card `dist` cards away from center.
+    // Reach of 1 card: two cards around center share focusExtraWidth, so strip length stays constant.
+    function lensWidth(dist) {
+        return cardWidth * lensScale(dist) + focusExtraWidth * raisedCosine(dist, 1);
     }
 
     // Pixels from center to the card's center.
-    // Integrates the card width and the gap, which both follow lensBell.
+    // Integrates the card width and the gap, which both follow the lens curve.
+    // Focus term moves the card by half the extra width that center lost, which keeps the gaps.
     function lensOffset(dist) {
         const away = Math.abs(dist);
         const bell = lensBellIntegral(away);
         const widths = cardWidth * (lensFloor * away + (1 - lensFloor) * bell);
         const gaps = edgeCardSpacing * away + (centerCardSpacing - edgeCardSpacing) * bell;
-        return Math.sign(dist) * (widths + gaps);
+        const focus = focusExtraWidth * (1 - raisedCosine(dist, 1)) / 2;
+        return Math.sign(dist) * (widths + gaps + focus);
     }
 
     // Skips resolved paths, so a reread list resolves new wallpapers alone.
@@ -382,7 +393,8 @@ Scope {
                             readonly property real distFromCenter: chooserScope.ringDistance(index - strip.scrollPos)
                             readonly property real centerOffset: chooserScope.lensOffset(distFromCenter)
                             readonly property real lensScale: chooserScope.lensScale(distFromCenter)
-                            readonly property real exactLeft: strip.width / 2 + centerOffset - chooserScope.cardWidth * lensScale / 2
+                            readonly property real exactWidth: chooserScope.lensWidth(distFromCenter)
+                            readonly property real exactLeft: strip.width / 2 + centerOffset - exactWidth / 2
                             readonly property bool isSelected: index === chooserScope.currentIndex
                             readonly property color accent: chooserScope.wallpaperAccents[modelData] ?? Colors.accentColor
 
@@ -390,7 +402,7 @@ Scope {
                             // A fractional scale rounds the outline to different widths per side.
                             x: Math.round(exactLeft)
                             y: Math.round((strip.height - height) / 2)
-                            width: Math.round(exactLeft + chooserScope.cardWidth * lensScale) - x
+                            width: Math.round(exactLeft + exactWidth) - x
                             height: 2 * Math.round(chooserScope.cardHeight * lensScale / 2)
 
                             Rectangle {
@@ -409,7 +421,8 @@ Scope {
                                     source: "file://" + card.modelData
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
-                                    sourceSize: Qt.size(chooserScope.thumbnailHeight * chooserScope.cardAspect, chooserScope.thumbnailHeight)
+                                    // Widest card, so a glide decodes nothing again.
+                                    sourceSize: Qt.size(chooserScope.thumbnailHeight * chooserScope.focusAspect, chooserScope.thumbnailHeight)
 
                                     opacity: status === Image.Ready ? 1 : 0
                                     Behavior on opacity {
