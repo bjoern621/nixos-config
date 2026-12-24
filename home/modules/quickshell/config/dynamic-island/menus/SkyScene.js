@@ -129,12 +129,10 @@ function grade(sky, sev, base) {
     var m = sev * 0.55, d = 1 - sev * 0.24;
     return { top: shade(lc(sky.top,slate,m*0.7),d), mid: shade(lc(sky.mid,slate,m),d), hor: shade(lc(sky.hor,slate,m*0.85),d) };
 }
+// 0 at night, 1 by day, one ramp through each twilight.
 function daylight(h) {
-    if (h <= SUNR - 1.2 || h >= SUNS + 1.2) return 0;
-    var p = (h - SUNR) / (SUNS - SUNR), alt = Math.sin(clamp(p,0,1) * Math.PI);
-    if (h < SUNR) alt = Math.max(0, 1 - (SUNR - h) / 1.2);
-    if (h > SUNS) alt = Math.max(0, 1 - (h - SUNS) / 1.2);
-    return clamp(alt, 0, 1);
+    function ease(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+    return ease((h - SUNR + 1.2) / 1.5) * ease((SUNS + 1.2 - h) / 1.5);
 }
 
 function seed(P, w, h) {
