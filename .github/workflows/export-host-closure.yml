@@ -19,6 +19,7 @@ on:
         type: choice
         options:
           - pi-4b-hh
+          - pi-3b-bu
           - homelab
           - vmk3s
           - netcup-g12
@@ -31,8 +32,8 @@ permissions:
 
 jobs:
   export:
-    # Native aarch64 for pi-4b-hh rather than emulation.
-    runs-on: ${{ inputs.host == 'pi-4b-hh' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    # Native aarch64 for the Pis rather than emulation.
+    runs-on: ${{ startsWith(inputs.host, 'pi-') && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     steps:
       # Full history: nix resolves a workdir flake ref through git.
       - uses: actions/checkout@v7

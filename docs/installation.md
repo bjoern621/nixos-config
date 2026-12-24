@@ -3,11 +3,11 @@
 This guide installs a host in `hosts/` onto a machine that boots the NixOS installer: the desktops `nixos` and `fractal`, and the local servers `homelab` and `vmk3s`.
 It has two parts: the [general steps](#general-steps), which every such host takes, and the [module sections](#module-sections), which apply only when the host imports that module or sets the option they name.
 
-The remote servers and the Pi never boot an installer and have their own guides:
+The remote servers and the Pis never boot an installer and have their own guides:
 
 | Host | Route |
 | --- | --- |
-| `pi-4b-hh` | Flashed SD card image, see [Raspberry Pi SD card hosts](raspberry-pi-sd-card.md). |
+| `pi-4b-hh`, `pi-3b-bu` | Flashed SD card image, see [Raspberry Pi SD card hosts](raspberry-pi-sd-card.md). |
 | `hetzner-hel1`, `netcup-g12` | Cloud install over the network, see [Installing a cloud host](k3s-cluster.md#installing-a-cloud-host). |
 
 ## Before you start

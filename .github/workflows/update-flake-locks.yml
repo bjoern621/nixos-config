@@ -45,7 +45,7 @@ jobs:
           DELAY_DAYS: ${{ github.event.inputs.delay_days || '7' }}
           # Outside the repo tree, so create-pull-request does not commit it.
           PR_BODY_FILE: ${{ runner.temp }}/pr-body.md
-        run: bash .github/scripts/update-stable-locks.sh hosts/homelab hosts/vmk3s hosts/nixos hosts/fractal hosts/pi-4b-hh hosts/netcup-g12 hosts/hetzner-hel1
+        run: bash .github/scripts/update-stable-locks.sh hosts/homelab hosts/vmk3s hosts/nixos hosts/fractal hosts/pi-4b-hh hosts/pi-3b-bu hosts/netcup-g12 hosts/hetzner-hel1
 
       - name: Open pull request
         id: cpr
@@ -94,6 +94,9 @@ jobs:
           # Native aarch64 rather than emulation. Free on public repositories.
           - dir: pi-4b-hh
             attr: pi-4b-hh-ci
+            runner: ubuntu-24.04-arm
+          - dir: pi-3b-bu
+            attr: pi-3b-bu-ci
             runner: ubuntu-24.04-arm
           - dir: nixos
             attr: nixos-ci
@@ -161,7 +164,7 @@ jobs:
 
       # Hosts pull from system cache (modules/attic-pull-system.nix).
       # Path missing upstream builds once here.
-      # pi-4b-hh lacks RAM for some of them, grafana among them.
+      # Pis lack RAM for some of them, such as grafana.
       # attic push skips paths cache.nixos.org signs.
       # Failed push leaves merge gate alone: hosts build what cache lacks.
       # atticd uploads ten chunks per NAR at once, each with its own buffers and zstd encoder.

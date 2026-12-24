@@ -1,6 +1,6 @@
 [![Update flake locks (stable)](https://github.com/bjoern621/nixos-config/actions/workflows/update-flake-locks.yml/badge.svg)](https://github.com/bjoern621/nixos-config/actions/workflows/update-flake-locks.yml)
 
-![vmk3s](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fvmk3s.json) ![netcup-g12](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fnetcup-g12.json) ![hetzner-hel1](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fhetzner-hel1.json) ![pi-4b-hh](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fpi-4b-hh.json) ![homelab](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fhomelab.json)
+![vmk3s](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fvmk3s.json) ![netcup-g12](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fnetcup-g12.json) ![hetzner-hel1](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fhetzner-hel1.json) ![pi-4b-hh](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fpi-4b-hh.json) ![pi-3b-bu](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fpi-3b-bu.json) ![homelab](https://img.shields.io/endpoint?url=https%3A%2F%2Fstatus.bjoernblessin.de%2Fbadge%2Fhomelab.json)
 
 # NixOS Configuration
 
@@ -31,6 +31,7 @@ Every host tracks `nixos-unstable` and builds from its own flake under `hosts/`.
 | `netcup-g12` | k3s agent, netcup VPS | [Cloud install](docs/k3s-cluster.md#installing-a-cloud-host) |
 | `hetzner-hel1` | k3s agent, Hetzner Cloud VM | [Cloud install](docs/k3s-cluster.md#installing-a-cloud-host) |
 | `pi-4b-hh` | Raspberry Pi 4, backup target | [SD card image](docs/raspberry-pi-sd-card.md) |
+| `pi-3b-bu` | Raspberry Pi 3B on another LAN | [SD card image](docs/raspberry-pi-sd-card.md) |
 
 The host badges at the top show the revision installed on each host, colored by how far the host lags `origin/main` measured against its own sync schedule.
 The fleet badge endpoint behind them lives in `hh-cluster-infra` (status-proxy application).

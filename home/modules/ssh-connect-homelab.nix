@@ -53,6 +53,16 @@
         IdentitiesOnly = true;
       };
 
+      # Sits on another LAN, so tailnet is only path.
+      # tag:remote-host opens 22 (tailscale/policy.hujson in hh-cluster-infra).
+      pi-3b-bu = {
+        SetEnv.TERM = "xterm-kitty";
+        HostName = "pi-3b-bu.tail598964.ts.net";
+        User = "ops";
+        IdentityFile = "/home/bjoern/.ssh/id_ed25519";
+        IdentitiesOnly = true;
+      };
+
       vm112 = {
         HostName = "vm112.kss.ful.inf.haw-hamburg.de";
         User = "padawan";
