@@ -29,8 +29,8 @@ Scope {
     // chooserWindow.height holds a placeholder while unmapped.
     readonly property int cardHeight: Math.round((chooserWindow.screen?.height ?? chooserWindow.height) * cardHeightRatio)
     readonly property int cardWidth: Math.round(cardHeight * cardAspect)
-    // Aspect of the card at center.
-    readonly property real focusAspect: 0.8
+    // Aspect of the card at center: golden ratio, upright like its neighbours.
+    readonly property real focusAspect: 0.618
     readonly property int focusExtraWidth: Math.round(cardHeight * focusAspect) - cardWidth
     // Sized for the tallest screen, so moving the chooser between monitors decodes nothing again.
     // Floor applies while Quickshell.screens is empty: sourceSize 0 decodes the originals at full size.
