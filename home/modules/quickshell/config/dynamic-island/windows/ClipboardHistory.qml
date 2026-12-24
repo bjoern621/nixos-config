@@ -259,7 +259,7 @@ Scope {
 
         exclusiveZone: 0
         focusable: true
-        WlrLayershell.keyboardFocus: clipScope.clipVisible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: clipDismiss.keyboardFocus
         color: "transparent"
 
         LauncherDismiss {

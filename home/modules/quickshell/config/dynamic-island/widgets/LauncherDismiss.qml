@@ -1,8 +1,10 @@
 import QtQuick
 import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Wayland._WlrLayerShell
 import "../"
 
-// Outside-click and focus-loss dismissal, shared by launcher overlays.
+// Keyboard focus, outside-click and focus-loss dismissal, shared by launcher overlays.
 // Covers every close except Escape and picking an entry, which host owns.
 //
 // Two paths, neither redundant.
@@ -10,10 +12,7 @@ import "../"
 // Hyprland clears grab and swallows that click.
 // Focus loss: keyboard focus leaving with no click, which grab does not report.
 //
-// Host must set WlrKeyboardFocus.OnDemand.
-// Exclusive pins keyboard focus through clicks on other windows: activeFocus never drops, neither path fires.
-// OnDemand without grab breaks too.
-// Focus-follows-mouse hands focus back to window under cursor, overlay closes itself.
+// Host must bind `WlrLayershell.keyboardFocus: <dismiss>.keyboardFocus`.
 QtObject {
     id: root
 
@@ -34,21 +33,33 @@ QtObject {
 
     signal dismissed
 
+    // Exclusive until overlay holds focus and grab, OnDemand after.
+    // OnDemand on map loses focus two ways (Hyprland LayerSurface.cpp, InputManager.cpp):
+    // - Pointer locked by a game: map skips keyboard focus.
+    // - Window under pointer drops a surface on focus loss, such as Chrome's address bar suggestions:
+    //   focus-follows-mouse returns focus to that window before grab starts.
+    // Exclusive past that point pins focus through clicks on other windows: activeFocus never drops, neither path fires.
+    readonly property int keyboardFocus: !active ? WlrKeyboardFocus.None : _grabbed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+
     // Latches once host holds keyboard focus, resets on close.
     property bool _focused: false
+    // Set after _focused: grab request must reach compositor before OnDemand does.
+    property bool _grabbed: false
 
     onActiveChanged: {
         if (active)
             Globals.activeLauncherOverlay = root;
         else
-            _focused = false;
+            _focused = _grabbed = false;
     }
 
     property Connections _focusLatch: Connections {
         target: root.watch
         function onActiveFocusChanged() {
-            if (root.watch.activeFocus && root.active)
+            if (root.watch.activeFocus && root.active) {
                 root._focused = true;
+                root._grabbed = true;
+            }
         }
     }
 

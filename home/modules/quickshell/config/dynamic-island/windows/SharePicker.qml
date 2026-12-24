@@ -154,7 +154,7 @@ Scope {
         implicitHeight: card.height
         exclusiveZone: 0
         focusable: true
-        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: dismiss.keyboardFocus
         color: "transparent"
 
         onVisibleChanged: {

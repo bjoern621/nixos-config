@@ -19,9 +19,10 @@ import "../base"
 //       // No anchors: the compositor centers a card-sized surface.
 //       implicitWidth: panel.surfaceWidth
 //       implicitHeight: panel.surfaceHeight
-//       WlrLayershell.keyboardFocus: scope.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+//       WlrLayershell.keyboardFocus: fooDismiss.keyboardFocus
 //
 //       LauncherDismiss {
+//           id: fooDismiss
 //           hostWindow: fooWindow
 //           watch: panel
 //           active: scope.open

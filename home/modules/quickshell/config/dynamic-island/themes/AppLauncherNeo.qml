@@ -57,7 +57,7 @@ Scope {
 
         exclusiveZone: 0
         focusable: true
-        WlrLayershell.keyboardFocus: LauncherController.launcherVisible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: launcherDismiss.keyboardFocus
         color: "transparent"
 
         LauncherDismiss {

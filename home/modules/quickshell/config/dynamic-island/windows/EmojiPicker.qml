@@ -205,7 +205,7 @@ Scope {
 
         exclusiveZone: 0
         focusable: true
-        WlrLayershell.keyboardFocus: emojiScope.emojiVisible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: emojiDismiss.keyboardFocus
         color: "transparent"
 
         LauncherDismiss {
