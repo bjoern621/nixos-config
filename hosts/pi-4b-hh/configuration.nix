@@ -1,22 +1,13 @@
-{ pkgs, ... }:
+{ ... }:
 
+let
+  victoriaStacks = import ../../lib/victoria-stacks.nix;
+in
 {
   imports = [
     ./hardware-configuration.nix
-    ../../modules/sudo-pwfeedback.nix
     ./garage.nix
-    ../../modules/scripts/default.nix
-    ../../modules/sysconf-checkout.nix
-    ../../modules/sysconf-sudo.nix
-    ../../modules/sysconf-auto-pull.nix
-    ../../modules/sysconf-revision.nix
-    ../../modules/admin-ssh-keys.nix
-    ../../modules/kitty-terminfo.nix
-    ../../modules/cleanup.nix
-    ../../modules/nix-substituter-fallback.nix
-    ../../modules/attic-pull-system.nix
-    ../../modules/homelab/ssh-hardening.nix
-    ../../modules/tailscale-client.nix
+    ../../modules/raspberry-pi.nix
     ../../modules/smokeping.nix
     ../../modules/pi-backup
     ../../modules/sops.nix
@@ -25,45 +16,7 @@
     ../../modules/victoria-stack
   ];
 
-  services.admin-ssh-keys.users = [ "ops" ];
-
-  # Raspberry Pi 4 boots via U-Boot extlinux, not GRUB or systemd-boot.
-  boot.loader.grub.enable = false;
-  boot.loader.systemd-boot.enable = false;
-  boot.loader.generic-extlinux-compatible.enable = true;
-
-  boot.kernelPackages = pkgs.linuxPackages_latest;
-
   networking.hostName = "pi-4b-hh";
-  networking.networkmanager.enable = true;
-
-  time.timeZone = "Europe/Berlin";
-  i18n.defaultLocale = "de_DE.UTF-8";
-  console.keyMap = "de";
-
-  users.users.ops = {
-    isNormalUser = true;
-    description = "Operations";
-    shell = pkgs.zsh;
-    initialPassword = "1234";
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-    ];
-  };
-
-  programs.zsh.enable = true;
-
-  sysconf.user = "ops";
-  sysconf.checkout.enable = true;
-
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
-
-  nixpkgs.config.allowUnfree = true;
-  system.stateVersion = "25.11";
 
   # Backup target side. See hosts/vmk3s/configuration.nix for the source side.
   #
@@ -165,11 +118,7 @@
         logsUrl = "http://127.0.0.1:9428/insert/opentelemetry/v1/logs";
         tracesUrl = "http://127.0.0.1:10428/insert/opentelemetry/v1/traces";
       };
-      vmk3s = {
-        metricsUrl = "http://victoria-metrics-vmk3s.tail598964.ts.net:8428/api/v1/write";
-        logsUrl = "http://victoria-logs-vmk3s.tail598964.ts.net:9428/insert/opentelemetry/v1/logs";
-        tracesUrl = "http://victoria-traces-vmk3s.tail598964.ts.net:10428/insert/opentelemetry/v1/traces";
-      };
+      inherit (victoriaStacks) vmk3s;
     };
     scrapeConfigs = [
       {
@@ -212,13 +161,4 @@
       "--smartctl.device=/dev/disk/by-id/usb-Seagate_One_Touch_w_PW_00000000NC1E1WXR-0:0;scsi"
     ];
   };
-
-  # Updates enter via CI stable flake.lock PRs (update-flake-locks.yml).
-  # Host only converges to origin/main; never computes own revisions.
-  services.sysconf-sudo.users = [ "ops" ];
-  services.sysconf-auto-pull = {
-    enable = true;
-    user = "ops";
-  };
-  services.sysconf-revision.enable = true;
 }

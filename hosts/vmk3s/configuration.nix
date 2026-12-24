@@ -11,16 +11,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
-    ../../modules/sudo-pwfeedback.nix
-    ../../modules/scripts/default.nix
-    ../../modules/sysconf-sudo.nix
-    ../../modules/sysconf-auto-pull.nix
-    ../../modules/sysconf-revision.nix
-    ../../modules/admin-ssh-keys.nix
-    ../../modules/kitty-terminfo.nix
-    ../../modules/cleanup.nix
-    ../../modules/nix-substituter-fallback.nix
-    ../../modules/attic-pull-system.nix
+    ../../modules/ops-host.nix
     ../../modules/backup-source.nix
     ../../modules/vmk3s/bitwarden-dump.nix
     ../../modules/vmk3s/travel-vpn.nix
@@ -47,8 +38,6 @@ in
 
   boot.loader.grub.enable = true;
   boot.loader.grub.device = "/dev/vda";
-
-  boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # Compressed swap inside the guest. A swapfile would land in the qcow2 on the
   # hypervisor SSD, where a paged-out etcd write costs milliseconds and misses
@@ -85,42 +74,6 @@ in
     "lxc*"
     "cilium_*"
   ];
-
-  time.timeZone = "Europe/Berlin";
-  i18n.defaultLocale = "de_DE.UTF-8";
-  console.keyMap = "de";
-
-  services.admin-ssh-keys.users = [ "ops" ];
-
-  sysconf.user = "ops";
-  services.sysconf-sudo.users = [ "ops" ];
-  services.sysconf-auto-pull = {
-    enable = true;
-    user = "ops";
-  };
-  services.sysconf-revision.enable = true;
-
-  users.users.ops = {
-    isNormalUser = true;
-    description = "Operations";
-    shell = pkgs.zsh;
-    initialPassword = "1234";
-    extraGroups = [
-      "wheel"
-    ];
-  };
-
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
-
-  nixpkgs.config.allowUnfree = true;
-  system.stateVersion = "25.11";
-
-  # Additional configuration:
-
-  programs.zsh.enable = true;
 
   # ops keeps its password for sudo and the console.
   services.openssh = {
