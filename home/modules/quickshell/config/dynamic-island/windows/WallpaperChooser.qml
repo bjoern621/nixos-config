@@ -23,8 +23,6 @@ Scope {
     // Maps a wallpaper path to its accent color, as far as resolved.
     property var wallpaperAccents: ({})
     property int nextAccentIndex: 0
-    // Maps a wallpaper path to the mean gray behind the name label, 0..1.
-    property var labelBackdrops: ({})
 
     readonly property real cardHeightRatio: 0.41
     readonly property real cardAspect: 0.365
@@ -40,8 +38,6 @@ Scope {
     readonly property int centerCardSpacing: Spacing.spacing16
     readonly property int edgeCardSpacing: Spacing.spacing4
     readonly property int selectedCardOutlineWidth: 5
-    // Gray at which dark and light text reach equal contrast (WCAG luminance 0.179, gamma-encoded).
-    readonly property real labelBackdropThreshold: 0.46
     // Distance from center, in cards, at which the lens flattens out.
     readonly property real lensReach: 8
     // Scale of every card past lensReach.
@@ -136,9 +132,6 @@ Scope {
 
         nextAccentIndex = 0;
         resolveNextAccent();
-        labelBackdropProc.pending = list.filter(path => !(path in labelBackdrops));
-        if (labelBackdropProc.pending.length > 0)
-            labelBackdropProc.running = true;
     }
 
     function wallpaperName(path) {
@@ -248,29 +241,6 @@ Scope {
             }
         }
         onExited: chooserScope.replaceWallpaperList(found)
-    }
-
-    Process {
-        id: labelBackdropProc
-
-        property var backdrops: ({})
-        // Paths without a backdrop yet.
-        property var pending: []
-
-        // jpeg:size decodes the originals at a fraction of their size.
-        // Crop on the 64x36 downscale covers the band under the center card.
-        command: ["bash", "-c", "for f; do echo \"$(magick -define jpeg:size=256x144 \"$f\" -resize 64x36! -crop 8x3+28+25 +repage -colorspace Gray -resize 1x1! -format '%[fx:mean]' info:) $f\"; done", "bash"].concat(pending)
-        onRunningChanged: {
-            if (running)
-                backdrops = {};
-        }
-        stdout: SplitParser {
-            onRead: data => {
-                const separator = data.indexOf(" ");
-                labelBackdropProc.backdrops[data.substring(separator + 1)] = parseFloat(data);
-            }
-        }
-        onExited: chooserScope.labelBackdrops = Object.assign({}, chooserScope.labelBackdrops, backdrops)
     }
 
     WallpaperAccentResolver {
@@ -462,24 +432,26 @@ Scope {
                     }
                 }
 
-                // Wallpaper name label
-                Text {
+                // Wallpaper name on an opaque plate, readable on every wallpaper and between two of them.
+                Rectangle {
                     anchors.top: parent.verticalCenter
                     anchors.topMargin: chooserScope.cardHeight / 2 + Spacing.spacing16
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: chooserScope.cardWidth * 3
-                    text: chooserScope.wallpaperName(chooserScope.wallpaperList[chooserScope.currentIndex] ?? "")
-                    font.family: Typography.fontFamily
-                    font.pixelSize: Typography.fontSize14
-                    font.weight: Font.Bold
-                    color: {
-                        const backdrop = chooserScope.labelBackdrops[chooserScope.wallpaperList[chooserScope.currentIndex]];
-                        if (backdrop === undefined)
-                            return Colors.textColor;
-                        return backdrop > chooserScope.labelBackdropThreshold ? NeoTokens.ink : NeoTokens.paper;
+                    // Selected card's width at least, so plate holds still between short names.
+                    width: Math.max(chooserScope.cardWidth + chooserScope.focusExtraWidth, nameLabel.width + 2 * Spacing.spacing12)
+                    height: nameLabel.implicitHeight + 2 * Spacing.spacing8
+                    radius: Shape.pillRadius
+                    color: Colors.pillBackground
+                    border.width: Shape.thinBorderWidth
+                    border.color: Colors.pillBorder
+
+                    Label {
+                        id: nameLabel
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, chooserScope.cardWidth * 3)
+                        elide: Text.ElideRight
+                        text: chooserScope.wallpaperName(chooserScope.wallpaperList[chooserScope.currentIndex] ?? "")
                     }
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
                 }
 
                 // Button row
