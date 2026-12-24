@@ -10,6 +10,8 @@ Scope {
     id: chooserScope
 
     property bool chooserVisible: false
+    // Empty workspace behind the chooser, hides the windows.
+    readonly property string emptyWorkspaceName: "wallpaper"
     property int previousWorkspaceId: -1
     property url originalWallpaper: ""
     property int currentIndex: 0
@@ -158,7 +160,7 @@ Scope {
         listProc.running = true;
 
         // Switch to empty workspace to hide windows
-        workspaceProc.command = ["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "name:wallpaper" })'];
+        workspaceProc.command = ["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "name:' + emptyWorkspaceName + '" })'];
         workspaceProc.running = true;
 
         // Show on focused screen
@@ -295,6 +297,21 @@ Scope {
 
     // Load wallpaper list on startup
     Component.onCompleted: listProc.running = true
+
+    // Window opened under the chooser (screenshot editor, app still starting) goes to the workspace chooser returns to.
+    // Left here, it sits on a workspace without a key bind.
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event) {
+            if (event.name !== "openwindow" || chooserScope.previousWorkspaceId <= 0)
+                return;
+            // ADDRESS,WORKSPACE,CLASS,TITLE. Address lacks 0x.
+            const [address, workspaceName] = event.data.split(",");
+            if (workspaceName === chooserScope.emptyWorkspaceName)
+                Hyprland.dispatch('hl.dsp.window.move({ workspace = "' + chooserScope.previousWorkspaceId + '", follow = false, window = "address:0x' + address + '" })');
+        }
+    }
 
     IpcHandler {
         target: "wallpaper"
