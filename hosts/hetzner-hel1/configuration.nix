@@ -42,9 +42,8 @@ in
 
   time.timeZone = "Europe/Berlin";
 
-  # CI jobs run here and nothing else. Three job pods at the runner's 3Gi ceiling sit
-  # above the 8 GiB, so idle pages of a build get somewhere to go before the kernel
-  # kills the pod that holds them.
+  # Three job pods at the runner's 3Gi ceiling pass the 8 GiB,
+  # and idle pages of a build leave RAM before the kernel kills the pod that holds them.
   swapDevices = [
     {
       device = "/var/lib/swapfile";
@@ -55,18 +54,6 @@ in
   # Idle pages go out, pages a build is working on stay in. The default of 60 swaps a
   # working set that a CI job is about to read again.
   boot.kernel.sysctl."vm.swappiness" = 20;
-
-  # The kubelet takes swap away from every container unless it is told otherwise.
-  # LimitedSwap lends a burstable pod swap in proportion to the memory it requested,
-  # which every job pod is.
-  # swapBehavior has no kubelet flag, so it arrives as a configuration file the agent reads.
-  environment.etc."rancher/k3s/kubelet.yaml".text = ''
-    apiVersion: kubelet.config.k8s.io/v1beta1
-    kind: KubeletConfiguration
-    failSwapOn: false
-    memorySwap:
-      swapBehavior: LimitedSwap
-  '';
 
   # Third node of the hh cluster, joining the vmk3s server over the tailnet.
   # See docs/k3s-cluster.md for what schedules here and how a workload asks to.
@@ -96,7 +83,6 @@ in
       # Swap on the host stops the kubelet from starting unless it is told to expect it, so
       # this flag and swapDevices above land in one activation or the node drops out.
       "--kubelet-arg=fail-swap-on=false"
-      "--kubelet-arg=config=/etc/rancher/k3s/kubelet.yaml"
 
       # The taint is the whole placement policy: nothing runs here that did not ask to.
       # A workload opts in with the matching toleration, and picks this node in particular
@@ -104,6 +90,29 @@ in
       "--node-label=node.hh/site=hetzner"
       "--node-taint=node.hh/site=hetzner:NoSchedule"
     ];
+
+    extraKubeletConfig = {
+      failSwapOn = false;
+
+      # The kubelet takes swap away from every container unless it is told otherwise.
+      # LimitedSwap lends a burstable pod swap in proportion to the memory it requested,
+      # which every job pod is.
+      memorySwap.swapBehavior = "LimitedSwap";
+
+      # k3s names disk thresholds alone, which drops the kubelet's default for memory.
+      # The node would swap until the kubelet stops answering, and prod with it.
+      # A CI job pod goes first, since it runs past its request and ranks below prod (hh-cluster-infra).
+      # Soft: a hard threshold shrinks the node's allocatable memory,
+      # and a heavy job would leave no room for another one.
+      # One heavy job beside two others dips under the threshold for up to a minute.
+      evictionSoft."memory.available" = "1300Mi";
+      evictionSoftGracePeriod."memory.available" = "2m";
+      # s. Without it, the kubelet kills an evicted pod at once.
+      evictionMaxPodGracePeriod = 30;
+      # Under the threshold and for this long after (k3s: 5m), the node takes no new pod except a DaemonSet's.
+      # A prod pod created in that time stays Pending, whatever memory it requests.
+      evictionPressureTransitionPeriod = "30s";
+    };
   };
 
   # Host journald is the one signal the in-cluster DaemonSet cannot read.
