@@ -148,6 +148,14 @@
   # 32 GB of RAM and no hibernation, so swap stays in memory.
   zramSwap.enable = true;
 
+  # The daemon runs every build, so a cap on the shell that started one misses it.
+  # Past the cap the build fails and the daemon goes on.
+  systemd.services.nix-daemon.serviceConfig = {
+    MemoryHigh = "7G";
+    MemoryMax = "8G";
+    MemorySwapMax = "2G";
+  };
+
   services.fwupd.enable = true;
 
   hardware.bluetooth.enable = true;

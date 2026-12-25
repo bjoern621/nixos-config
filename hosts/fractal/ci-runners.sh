@@ -56,8 +56,8 @@ write_config() {
   (
     umask 077
     cat >"$STATE_DIR/config.toml" <<EOF
-# 16 cores; beyond this the load passed 30 and Playwright suites timed out.
-concurrent = 12
+# Most jobs stay under 2 GB, the backend image build reaches 4. gitlab-ci.slice holds 12 GB for all of them.
+concurrent = 6
 check_interval = 3
 log_format = "json"
 
@@ -66,7 +66,7 @@ log_format = "json"
   url = "$GITLAB_URL"
   token = "$(cat "$STATE_DIR/token")"
   executor = "docker"
-  limit = 12
+  limit = 6
   request_concurrency = 4
   # /builds: volume per slot and project, outlives job.
   # Stores beside checkout survive git clean. pnpm hard-links from its store there (pidgemail/ci README, "Caches").
@@ -79,8 +79,9 @@ log_format = "json"
     privileged = false
     # Rootless BuildKit unshares namespaces, which Docker's default seccomp profile blocks.
     security_opt = ["seccomp=unconfined", "apparmor=unconfined"]
-    memory = "8g"
-    memory_swap = "10g"
+    # The cap of the cluster's runners. A job past it fails with exit code 137.
+    memory = "5g"
+    memory_swap = "6g"
     shm_size = 1073741824
     # One host directory for every slot, so a job restores what any earlier job here saved.
     volumes = ["$CACHE_DIR:/cache", "$NIX_STORE_DIR:/kept-nix"]

@@ -215,9 +215,13 @@ in
 
   # Holds the CI daemon, its egress and, through its `cgroup-parent`, every container it starts.
   # Caps all jobs together, yields CPU to desktop.
+  # fractal has 30 GB: 12 for CI, 8 for the Nix daemon (configuration.nix), 10 for the desktop.
+  # Past MemoryMax the kernel ends a process of a job and leaves the desktop alone.
+  # zram keeps swapped pages in the same memory, so swap needs a cap of its own.
   systemd.slices.gitlab-ci.sliceConfig = {
-    MemoryHigh = "22G";
-    MemoryMax = "24G";
+    MemoryHigh = "10G";
+    MemoryMax = "12G";
+    MemorySwapMax = "2G";
     CPUWeight = 20;
   };
 }
