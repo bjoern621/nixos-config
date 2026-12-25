@@ -127,6 +127,5 @@ in
     qemu_kvm
     virt-manager
     cloud-utils
-    bridge-utils
   ];
 }
