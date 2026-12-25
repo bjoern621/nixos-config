@@ -92,12 +92,11 @@ zstdcat result/sd-image/*.img.zst > /tmp/<host>.img
     | Tag | Needed for |
     | --- | --- |
     | `tag:remote-host` | SSH over the tailnet, for a host on another LAN |
-    | `tag:observability-data` | Metrics and logs in Grafana, for a host that runs the telemetry agent |
 
 2. Log in with those tags and open the printed link as a tailnet admin:
 
     ```bash
-    sudo tailscale up --advertise-tags=tag:remote-host,tag:observability-data
+    sudo tailscale up --advertise-tags=tag:remote-host
     ```
 
 3. Check in the [admin console](https://login.tailscale.com/admin/machines) that the host shows its tags and "Expiry disabled".
