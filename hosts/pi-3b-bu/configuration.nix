@@ -24,4 +24,10 @@
   # SD image starts full and grows its root partition on first boot.
   systemd.services.mkswap-var-lib-swapfile.after = [ "expand-root-partition.service" ];
 
+  fileSystems."/srv/usb" = {
+    device = "/dev/disk/by-uuid/7c887d9a-6296-49d8-84be-29557904053f";
+    fsType = "ext4";
+    options = [ "nofail" ];
+  };
+
 }
