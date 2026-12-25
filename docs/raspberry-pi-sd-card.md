@@ -59,11 +59,14 @@ zstdcat result/sd-image/*.img.zst > /tmp/<host>.img
     ssh ops@<host>.fritz.box
     ```
 
-3. Change the initial password `1234`:
+3. Change the initial `ops` password from `1234`:
 
     ```bash
     passwd
     ```
+
+   SSH accepts admin keys only, so this password change does not enable SSH password login.
+   The password is still used for local console login and sudo. Change it before joining the tailnet.
 
 4. Check that the first boot cloned the repository, which needs internet access:
 
