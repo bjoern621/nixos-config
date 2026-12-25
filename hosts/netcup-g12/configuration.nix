@@ -30,6 +30,7 @@ in
     ../../modules/sysconf-auto-pull.nix
     ../../modules/sysconf-revision.nix
     ../../modules/k3s-tailnet.nix
+    ../../modules/k3s-disk-room.nix
     ../../modules/k3s-gitlab-registry.nix
     ../../modules/telemetry-agent.nix
     ../../modules/connection-log.nix
@@ -70,27 +71,15 @@ in
   # out a working set that GitLab is about to read again.
   boot.kernel.sysctl."vm.swappiness" = 20;
 
-  # The kubelet takes swap away from every container unless it is told otherwise: NodeSwap
-  # is GA and on, but the default behaviour is NoSwap, which pins memory.swap.max at 0 and
-  # leaves the swapfile untouched however short of memory the node runs.
-  #
-  # LimitedSwap lends a burstable pod swap in proportion to the memory it requested.
-  # GitLab's idle pages leave RAM. A spike lands on disk rather than on the kernel's killer.
-  # Guaranteed and best-effort pods get none. That keeps a latency-sensitive workload out
-  # of the swapfile.
-  #
-  # swapBehavior has no kubelet flag, so it arrives as a configuration file the agent reads.
-  environment.etc."rancher/k3s/kubelet.yaml".text = ''
-    apiVersion: kubelet.config.k8s.io/v1beta1
-    kind: KubeletConfiguration
-    failSwapOn: false
-    memorySwap:
-      swapBehavior: LimitedSwap
-  '';
-
   # Second node of the hh cluster, joining the vmk3s server over the tailnet.
   # See docs/k3s-cluster.md for what schedules here and how a workload asks to.
   services.k3s-tailnet.enable = true;
+
+  # Unused images leave early, since GitLab's data takes most of this disk.
+  services.k3s-disk-room = {
+    enable = true;
+    imagesLeaveAtPercent = 75;
+  };
 
   warnings = lib.optional (
     !joinable
@@ -118,7 +107,6 @@ in
       # the memory it requested, so an idle page leaves RAM instead of the pod holding it
       # being killed.
       "--kubelet-arg=fail-swap-on=false"
-      "--kubelet-arg=config=/etc/rancher/k3s/kubelet.yaml"
 
       # The taint is the whole placement policy: nothing runs here that did not ask to.
       # Storage is what makes it necessary. The cluster's only StorageClass is k3s'
@@ -130,6 +118,16 @@ in
       "--node-label=node.hh/site=netcup"
       "--node-taint=node.hh/site=netcup:NoSchedule"
     ];
+
+    extraKubeletConfig = {
+      failSwapOn = false;
+
+      # The kubelet takes swap away from every container unless it is told otherwise.
+      # LimitedSwap lends a burstable pod swap in proportion to the memory it requested.
+      # GitLab's idle pages leave RAM. A spike lands on disk rather than on the kernel's killer.
+      # Guaranteed and best-effort pods get none, which keeps them out of the swapfile.
+      memorySwap.swapBehavior = "LimitedSwap";
+    };
   };
 
   # Host journald is the one signal the in-cluster DaemonSet cannot read, and this machine's
