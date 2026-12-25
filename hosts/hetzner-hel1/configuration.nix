@@ -28,6 +28,7 @@ in
     ../../modules/sysconf-revision.nix
     ../../modules/k3s-tailnet.nix
     ../../modules/k3s-disk-room.nix
+    ../../modules/pod-log-age.nix
     ../../modules/k3s-gitlab-registry.nix
     ../../modules/telemetry-agent.nix
     ../../modules/blocklist.nix
@@ -60,6 +61,12 @@ in
   # See docs/k3s-cluster.md for what schedules here and how a workload asks to.
   services.k3s-tailnet.enable = true;
   services.k3s-disk-room.enable = true;
+
+  # Pidgemail promises its users 14 days for logs.
+  services.pod-log-age = {
+    enable = true;
+    namespaces = [ "pidgemail*" ];
+  };
 
   warnings = lib.optional (
     !joinable

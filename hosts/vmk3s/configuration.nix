@@ -20,6 +20,7 @@ in
     ../../modules/connection-log.nix
     ../../modules/blocklist.nix
     ../../modules/k3s-tailnet.nix
+    ../../modules/pod-log-age.nix
     ../../modules/k3s-gitlab-registry.nix
     (modulesPath + "/profiles/qemu-guest.nix")
   ];
@@ -91,6 +92,12 @@ in
 
   # netcup-g12 joins as an agent over the tailnet. See docs/k3s-cluster.md.
   services.k3s-tailnet.enable = true;
+
+  # Pidgemail promises its users 14 days for logs.
+  services.pod-log-age = {
+    enable = true;
+    namespaces = [ "pidgemail*" ];
+  };
 
   services.k3s = {
     enable = true;
