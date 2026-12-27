@@ -40,6 +40,7 @@ ShellRoot {
     ClipboardHistory {}
     EmojiPicker {}
     WindowSwitcher {}
+    ResizeGuide {}
     SharePicker {}
     WallpaperChooser {}
     WallpaperPreview {}

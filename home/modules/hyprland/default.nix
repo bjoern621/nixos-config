@@ -51,6 +51,7 @@ in
     ./screen-share-picker.nix
     ./smart-gaps.nix
     ./floating-size.nix
+    ./stepped-resize.nix
     ./window-tags.nix
     ./wallpaper-chooser.nix
     ./theme-switcher.nix
