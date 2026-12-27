@@ -16,8 +16,8 @@ let
   # What no job used for that long goes.
   keepDays = 7;
   # Limit of all build folders together. A busy one holds up to 18 GB, mostly image build steps and packages.
-  # Six slots over the projects of the group reach 200 GB, and the least used of those start over.
-  buildFoldersMaxGB = 150;
+  # A busy day fills more than the limit. The daily prune then keeps the last used ones warm, and the rest start over.
+  buildFoldersMaxGB = 80;
   netns = "docker-ci";
   netnsPath = "/run/netns/${netns}";
   ciDaemonConfig = (pkgs.formats.json { }).generate "docker-ci-daemon.json" (
