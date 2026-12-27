@@ -19,7 +19,7 @@ Item {
     }
 
     function applyWallpaper() {
-        if (Globals.wallpaperPreviewing || applyProc.running || firstFrameTimer.running)
+        if (Globals.wallpaperPreviewing || applyProc.running || firstFrameTimer.running || retryTimer.running)
             return;
 
         const url = Globals.wallpaperPath.toString();
@@ -35,8 +35,29 @@ Item {
     Process {
         id: applyProc
         property string target: ""
-        // Runs on a failed swap too: a cover waiting on wallpaperApplied would never leave.
-        onExited: firstFrameTimer.start()
+        // Logs the wait for hyprpaper once.
+        property bool waiting: false
+        stdout: StdioCollector {
+            id: applyOut
+        }
+        onExited: {
+            const unreachable = applyOut.text.includes("failed to connect to hyprpaper");
+            if (unreachable && !waiting)
+                console.warn("[WallpaperBackend] hyprpaper unreachable, retrying");
+            waiting = unreachable;
+            // Every other failure counts as applied: a cover waiting on wallpaperApplied would never leave.
+            if (unreachable)
+                retryTimer.start();
+            else
+                firstFrameTimer.start();
+        }
+    }
+
+    // hyprpaper and this shell start side by side, in any order.
+    Timer {
+        id: retryTimer
+        interval: 250
+        onTriggered: root.applyWallpaper()
     }
 
     // hyprctl returns once hyprpaper opened its new surface, ahead of that surface's first frame.
