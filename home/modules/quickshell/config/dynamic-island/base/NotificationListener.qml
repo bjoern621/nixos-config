@@ -13,7 +13,6 @@ Singleton {
 
     readonly property int maxHistoryEntries: 50
     readonly property string historyFilePath: Quickshell.env("HOME") + "/.local/share/quickshell/notification-history.json"
-    property string restoreBuffer: ""
 
     // Live server notifications get uids in the "n" namespace, rows restored from disk get "h".
     // Server restarts its ids at 1 every session.
@@ -44,8 +43,7 @@ Singleton {
     }
 
     function _persistHistory() {
-        saveProc.command = ["python3", "-c", "import os,sys; path=sys.argv[1]; data=sys.argv[2]; os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'w', encoding='utf-8').write(data)", historyFilePath, JSON.stringify(_historyRows())];
-        saveProc.running = true;
+        historyFile.setText(JSON.stringify(_historyRows()));
     }
 
     function _rowIndex(uid) {
@@ -242,60 +240,40 @@ Singleton {
         }
     }
 
-    Process {
-        id: restoreProc
-        command: ["python3", "-c", "import pathlib,sys; path=pathlib.Path(sys.argv[1]); print(path.read_text(encoding='utf-8') if path.exists() else '', end='')", root.historyFilePath]
-
-        stdout: SplitParser {
-            onRead: data => {
-                root.restoreBuffer += data;
-                const raw = root.restoreBuffer.trim();
-                if (raw.length === 0)
-                    return;
-                try {
-                    const restored = JSON.parse(raw);
-                    if (!Array.isArray(restored))
-                        return;
-                    const limit = Math.min(restored.length, root.maxHistoryEntries);
-                    for (let i = 0; i < limit; i++) {
-                        const r = restored[i];
-                        _history.append({
-                            uid: "h" + i,
-                            notifId: r.notifId ?? 0,
-                            appName: r.appName ?? "",
-                            summary: r.summary ?? "",
-                            body: r.body ?? "",
-                            urgency: r.urgency ?? 1,
-                            timestamp: r.timestamp ?? 0,
-                            desktopEntry: r.desktopEntry ?? ""
-                        });
-                    }
-                    root.restoreBuffer = "";
-                } catch (e) {
-                    // Keep buffering until full JSON payload is available.
-                }
-            }
-        }
-
-        // Parser clears restoreBuffer only on a successful parse, so leftovers at exit
-        // mean the file will never parse.
-        // Without this, history stays silently empty for every future session.
-        onExited: exitCode => {
-            if (exitCode !== 0) {
-                console.warn("[NotificationListener] history read failed (exit " + exitCode + "):", root.historyFilePath);
-                return;
-            }
-            if (root.restoreBuffer.trim().length === 0)
-                return;
-            console.warn("[NotificationListener] history unparseable, resetting:", root.historyFilePath);
-            root.restoreBuffer = "";
-            root._persistHistory();
-        }
+    StateFile {
+        id: historyFile
+        path: root.historyFilePath
     }
 
-    Process {
-        id: saveProc
-        command: ["true"]
+    function _restoreHistory() {
+        const raw = historyFile.text().trim();
+        if (raw.length === 0)
+            return;
+        let restored;
+        try {
+            restored = JSON.parse(raw);
+        } catch (e) {
+            // Without the reset, history stays empty for every future session.
+            console.warn("[NotificationListener] history unparseable, resetting:", root.historyFilePath);
+            _persistHistory();
+            return;
+        }
+        if (!Array.isArray(restored))
+            return;
+        const limit = Math.min(restored.length, maxHistoryEntries);
+        for (let i = 0; i < limit; i++) {
+            const r = restored[i];
+            _history.append({
+                uid: "h" + i,
+                notifId: r.notifId ?? 0,
+                appName: r.appName ?? "",
+                summary: r.summary ?? "",
+                body: r.body ?? "",
+                urgency: r.urgency ?? 1,
+                timestamp: r.timestamp ?? 0,
+                desktopEntry: r.desktopEntry ?? ""
+            });
+        }
     }
 
     NotificationServer {
@@ -314,5 +292,5 @@ Singleton {
         }
     }
 
-    Component.onCompleted: restoreProc.running = true
+    Component.onCompleted: _restoreHistory()
 }

@@ -103,9 +103,9 @@ Singleton {
 
     function _resolveLocation() {
         if (!root._cacheTried) {
-            if (!cacheReadProc.running)
-                cacheReadProc.running = true;
-            return;
+            root._cacheTried = true;
+            if (root._useCachedLocation())
+                return;
         }
         root._geolocate(0);
     }
@@ -141,42 +141,30 @@ Singleton {
         forecastProc.running = true;
     }
 
-    function _shellQuote(s) {
-        return "'" + String(s).replace(/'/g, "'\\''") + "'";
-    }
-
     // ---- cached location ----
     // File holds "lat|lon|city|epochMs". Fresh -> use directly; stale -> keep as
     // fallback and geolocate; missing/garbage -> geolocate.
-    Process {
-        id: cacheReadProc
-        command: ["cat", root._cachePath]
-        stdout: StdioCollector {
-            id: cacheOut
-            onStreamFinished: {
-                root._cacheTried = true;
-                const parts = cacheOut.text.trim().split("|");
-                if (parts.length >= 4) {
-                    const lat = parseFloat(parts[0]), lon = parseFloat(parts[1]);
-                    const ts = parseFloat(parts[3]);
-                    if (isFinite(lat) && isFinite(lon)) {
-                        root._staleLoc = { lat: lat, lon: lon, city: parts[2] };
-                        if (isFinite(ts) && (Date.now() - ts) < root._locFreshMs) {
-                            root._useLocation(lat, lon, parts[2]);
-                            return;
-                        }
-                    }
-                }
-                root._geolocate(0);
-            }
-        }
+    StateFile {
+        id: cacheFile
+        path: root._cachePath
     }
-    Process { id: cacheWriteProc }
+    // Returns true if the cached location was fresh and got used, false otherwise.
+    function _useCachedLocation() {
+        const parts = cacheFile.text().trim().split("|");
+        if (parts.length < 4)
+            return false;
+        const lat = parseFloat(parts[0]), lon = parseFloat(parts[1]);
+        const ts = parseFloat(parts[3]);
+        if (!isFinite(lat) || !isFinite(lon))
+            return false;
+        root._staleLoc = { lat: lat, lon: lon, city: parts[2] };
+        if (!isFinite(ts) || (Date.now() - ts) >= root._locFreshMs)
+            return false;
+        root._useLocation(lat, lon, parts[2]);
+        return true;
+    }
     function _writeCache(lat, lon, city) {
-        const line = lat + "|" + lon + "|" + city + "|" + Date.now();
-        const dir = root._cachePath.substring(0, root._cachePath.lastIndexOf("/"));
-        cacheWriteProc.command = ["bash", "-c", "mkdir -p " + _shellQuote(dir) + " && printf '%s' " + _shellQuote(line) + " > " + _shellQuote(root._cachePath)];
-        cacheWriteProc.running = true;
+        cacheFile.setText(lat + "|" + lon + "|" + city + "|" + Date.now());
     }
 
     Process {
