@@ -1,36 +1,26 @@
-// Restores Globals.wallpaperPath on startup from
-// ~/.local/share/quickshell/current-wallpaper.
-// save(path) persists a new choice.
+// Keeps the picked wallpaper in ~/.local/share/quickshell/current-wallpaper.
+// Globals.wallpaperPath starts on restore(). save(path) persists a new choice.
 
 pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 Singleton {
+    // Fallback until a wallpaper is picked.
+    readonly property string defaultPath: Quickshell.env("HOME") + "/.local/share/wallpapers/Mist.jpg"
+
+    function restore() {
+        return "file://" + (file.text().trim() || defaultPath);
+    }
+
     function save(path) {
         Globals.wallpaperPath = "file://" + path;
-        // path goes in argv, never interpolated: a filename can hold a quote.
-        saveProc.command = ["bash", "-c", "mkdir -p ~/.local/share/quickshell && printf '%s\\n' \"$1\" > ~/.local/share/quickshell/current-wallpaper", "bash", path];
-        saveProc.running = true;
+        file.setText(path + "\n");
     }
 
-    Process {
-        id: restoreProc
-        command: ["bash", "-c", "cat ~/.local/share/quickshell/current-wallpaper 2>/dev/null"]
-        stdout: SplitParser {
-            onRead: data => {
-                const line = data.trim();
-                if (line.length > 0)
-                    Globals.wallpaperPath = "file://" + line;
-            }
-        }
+    StateFile {
+        id: file
+        path: Quickshell.env("HOME") + "/.local/share/quickshell/current-wallpaper"
     }
-
-    Process {
-        id: saveProc
-    }
-
-    Component.onCompleted: restoreProc.running = true
 }

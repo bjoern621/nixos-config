@@ -53,12 +53,12 @@ QtObject {
     property bool doNotDisturb: false
 
     // Design theme. Names a folder under themes/.
-    // ThemeSwitcher writes it, ThemePersist restores it.
+    // ThemeSwitcher writes it.
     // ThemedLoader picks a feature's view from it.
-    property string designTheme: "neo"
-    // Fallback until a wallpaper is picked.
-    // See WallpaperPersist.qml, WallpaperAccent.qml, WallpaperChooser.qml.
-    property url wallpaperPath: "file:///home/bjoern/.local/share/wallpapers/Mist.jpg"
+    property string designTheme: ThemePersist.restore()
+    // Starts on the saved wallpaper: WallpaperBackend applies the first value it reads.
+    // WallpaperChooser writes it.
+    property url wallpaperPath: WallpaperPersist.restore()
     // Chooser sets it while open, so WallpaperBackend leaves hyprpaper alone.
     property bool wallpaperPreviewing: false
     // Wallpaper that hyprpaper shows. WallpaperBackend writes it after each swap.

@@ -12,6 +12,7 @@ singleton WindowFocus 1.0 WindowFocus.qml
 singleton NotificationListener 1.0 NotificationListener.qml
 singleton PopupHost 1.0 PopupHost.qml
 singleton WallpaperPersist 1.0 WallpaperPersist.qml
+StateFile 1.0 StateFile.qml
 singleton VolumeService 1.0 VolumeService.qml
 singleton BluetoothConnector 1.0 BluetoothConnector.qml
 singleton NetworkService 1.0 NetworkService.qml

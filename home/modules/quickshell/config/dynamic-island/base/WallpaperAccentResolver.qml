@@ -11,9 +11,10 @@ Item {
     visible: false
 
     readonly property string cacheDir: Quickshell.env("HOME") + "/.cache/quickshell/wallpaper-accents"
-    readonly property bool busy: cacheCheckProc.running || extractProc.running
+    readonly property bool busy: extractProc.running
 
     // Empty color when magick failed.
+    // Fires inside resolve() for a cached color.
     signal finished(string path, string color)
 
     function cacheFile(path) {
@@ -25,47 +26,23 @@ Item {
         return "'" + s.replace(/'/g, "'\\''") + "'";
     }
 
-    function saveToCache(value, path) {
-        cacheSaveProc.command = ["bash", "-c", "mkdir -p " + shellEscape(cacheDir) + " && echo " + shellEscape(value) + " > " + shellEscape(path)];
-        cacheSaveProc.running = true;
-    }
-
     // Ignored while busy: Process.running ignores a write of true mid-run.
     function resolve(path) {
         if (busy)
             return;
-        // Target captured per run, carried through extraction.
-        cacheCheckProc.target = path;
-        cacheCheckProc.cachePath = cacheFile(path);
-        cacheCheckProc.cached = "";
-        cacheCheckProc.command = ["bash", "-c", "cat " + shellEscape(cacheCheckProc.cachePath) + " 2>/dev/null || echo 'MISS'"];
-        cacheCheckProc.running = true;
+        cache.path = cacheFile(path);
+        const cached = cache.text().trim();
+        if (cached.length > 0) {
+            finished(path, cached);
+            return;
+        }
+        extractProc.target = path;
+        extractProc.running = true;
     }
 
-    Process {
-        id: cacheCheckProc
-
-        property string target: ""
-        property string cachePath: ""
-        property string cached: ""
-
-        stdout: SplitParser {
-            onRead: data => {
-                cacheCheckProc.cached = data.trim();
-            }
-        }
-
-        // Not in onRead: this process still runs there, so a caller queueing its next
-        // wallpaper from finished would hit busy.
-        onExited: {
-            if (cached === "MISS") {
-                extractProc.target = target;
-                extractProc.cachePath = cachePath;
-                extractProc.running = true;
-            } else {
-                root.finished(target, cached);
-            }
-        }
+    // Path stays on the target of extractProc while it runs: resolve() returns early.
+    StateFile {
+        id: cache
     }
 
     Process {
@@ -77,7 +54,6 @@ Item {
         // caching its colour under the older one's name.
         // Cache never self-corrects.
         property string target: ""
-        property string cachePath: ""
 
         command: ["bash", "-c", "magick " + root.shellEscape(extractProc.target) + " -resize 64x64! -colors 16 -depth 8 -format '%c' histogram:info: | sort -rn"]
 
@@ -102,7 +78,7 @@ Item {
             if (candidates.length === 0) {
                 const fallback = Globals.defaultAccentColor.toString();
 
-                root.saveToCache(fallback, cachePath);
+                cache.setText(fallback + "\n");
                 root.finished(target, fallback);
                 return;
             }
@@ -117,7 +93,7 @@ Item {
             const accentLight = 0.65;
             const color = hslToHex(best.h, accentSat, accentLight);
 
-            root.saveToCache(color, cachePath);
+            cache.setText(color + "\n");
             root.finished(target, color);
         }
 
@@ -162,10 +138,6 @@ Item {
                 weight: count * s * s
             });
         }
-    }
-
-    Process {
-        id: cacheSaveProc
     }
 
     function hslToHex(h, s, l) {

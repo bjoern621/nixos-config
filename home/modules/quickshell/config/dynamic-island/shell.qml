@@ -13,11 +13,7 @@ import "windows"
 
 ShellRoot {
     // Singletons construct on first use, and none of these has a first user.
-    // WallpaperPersist restores the wallpaper at startup.
-    // ThemePersist restores the design theme at startup.
     // NotificationListener owns the D-Bus server, up before the first notification.
-    property var _wallpaperPersist: WallpaperPersist
-    property var _themePersist: ThemePersist
     property var _notificationListener: NotificationListener
     // Always-loaded launcher behavior + sole owner of the launcher GlobalShortcut.
     property var _launcherController: LauncherController
