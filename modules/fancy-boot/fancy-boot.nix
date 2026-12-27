@@ -16,6 +16,9 @@
       "quiet"
       "splash"
       "udev.log_priority=3"
+      # quiet alone still prints unit status once a unit fails or boot stalls.
+      "systemd.show_status=false"
+      "rd.systemd.show_status=false"
       # Theme sizes itself per display height.
       # Scale 2 on eDP-1 would upscale its images after that.
       "plymouth.force-scale=1"

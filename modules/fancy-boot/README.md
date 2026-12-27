@@ -17,6 +17,17 @@ The bar images come from ImageMagick at build time, in `ccpenguin-theme.nix`.
 The file measures 288 px tall.
 The script scales it to 403 px.
 
+## Session output
+
+greetd connects the output of the greeter and of the login session to the text console behind the splash.
+Both sessions write to the journal, since that console shows between two graphical programs:
+
+```
+journalctl -b -t greeter-session -t login-session
+```
+
+The `rescue` boot entry prints every kernel and systemd message as text.
+
 ## Preview
 
 From a text console (Ctrl+Alt+F3), since Plymouth needs the display the compositor holds:

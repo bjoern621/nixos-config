@@ -20,10 +20,14 @@ let
   # Greeter offers this account alone.
   loginUser = "bjoern";
 
+  # greetd connects session output to tty1.
+  # tty1 shows whenever no compositor or splash holds display: greeter start, login, shutdown.
+  toJournal = tag: "${pkgs.systemd}/bin/systemd-cat --identifier=${tag}";
+
   # Starts services.displayManager.defaultSession, for greeter login and autologin alike.
   # Desktop file keeps command (uwsm start ...) in step with programs.hyprland.
   startSession = pkgs.writeShellScript "login-session" ''
-    exec /bin/sh -c "$(${pkgs.gnused}/bin/sed -n 's/^Exec=//p' ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions/${config.services.displayManager.defaultSession}.desktop)"
+    exec ${toJournal "login-session"} /bin/sh -c "$(${pkgs.gnused}/bin/sed -n 's/^Exec=//p' ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions/${config.services.displayManager.defaultSession}.desktop)"
   '';
 
   # greeter.qml imports lock and island trees by relative path.
@@ -92,7 +96,7 @@ let
     export XDG_STATE_HOME=$XDG_RUNTIME_DIR/state
     export GREETER_USER=${loginUser}
     export GREETER_SESSION=${startSession}
-    exec Hyprland -c ${greeterHyprlandConfig}
+    exec ${toJournal "greeter-session"} Hyprland -c ${greeterHyprlandConfig}
   '';
 in
 {
