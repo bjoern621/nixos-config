@@ -60,6 +60,27 @@ let
       };
     }
   ) tracedStacks;
+
+  # Without it, one broken queue file stops every start of the collector.
+  # The extension's `recreate` misses the case: bbolt panics on a broken page in a goroutine of its own, which no caller can recover.
+  setBrokenQueuesAside = pkgs.writeShellApplication {
+    name = "set-broken-queues-aside";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gnugrep
+      pkgs.systemd
+    ];
+    text = ''
+      # Go exits with 2 on a panic.
+      [[ $EXIT_STATUS == 2 ]] || exit 0
+      journalctl --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$INVOCATION_ID" | grep -F go.etcd.io/bbolt > /dev/null || exit 0
+
+      cd "$STATE_DIRECTORY"
+      mkdir -p broken
+      find . -maxdepth 1 -type f -printf 'Set the queue file %f aside in broken/, %s bytes\n' -exec mv -t broken -- {} +
+    '';
+  };
 in
 {
   options.services.telemetry-agent = {
@@ -178,6 +199,8 @@ in
           file_storage = {
             directory = "/var/lib/opentelemetry-collector";
             create_directory = false;
+            # The extension's default leaves writes to the page cache, and a power cut then breaks the file.
+            fsync = true;
           };
         };
 
@@ -381,6 +404,9 @@ in
       # Soft limit below memory_limiter hard limit. GC pressure before refusal.
       environment.GOMEMLIMIT = "350MiB";
       serviceConfig.SupplementaryGroups = lib.mkIf cfg.dockerStats [ "docker" ];
+      serviceConfig.ExecStopPost = lib.getExe setBrokenQueuesAside;
     };
+
+    systemd.tmpfiles.rules = [ "e /var/lib/private/opentelemetry-collector/broken - - - 14d" ];
   };
 }
