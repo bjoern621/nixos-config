@@ -5,8 +5,9 @@ Silent boot behind a Plymouth splash showing ccpenguin, the ancestor of Tux, abo
 The `ccpenguin` theme runs on Plymouth's `script` plugin.
 `ccpenguin/ccpenguin.script` draws the picture, the bar and the gap between them at the same pixel sizes on every display, centered horizontally, with the picture's top at a fixed fraction of the display height.
 `plymouth.force-scale=1` on the kernel command line keeps Plymouth from doubling everything on the laptop panel.
-The bar shows during boot.
-Shutdown and reboot show the picture alone.
+The bar fills during boot.
+`modules/display-manager.nix` fills the bar once the login screen starts and keeps the splash until Hyprland shows its first frame.
+During shutdown and reboot, a short pill slides back and forth in it, since Plymouth reports no progress there.
 A LUKS passphrase prompt appears below the bar, one `*` per typed character.
 
 The bar images come from ImageMagick at build time, in `ccpenguin-theme.nix`.

@@ -98,6 +98,29 @@ let
     export GREETER_SESSION=${startSession}
     exec ${toJournal "greeter-session"} Hyprland -c ${greeterHyprlandConfig}
   '';
+
+  splash = config.boot.plymouth.enable;
+  plymouth = "${config.boot.plymouth.package}/bin/plymouth";
+
+  # Fills progress bar (on_status in modules/fancy-boot/ccpenguin/ccpenguin.script), then frees display for Hyprland.
+  # plymouthd stays alive: kernel blanks display once owner of shown frame exits.
+  releaseSplash = pkgs.writeShellScript "release-splash" ''
+    ${plymouth} --ping || exit 0
+    ${plymouth} update --status=login-screen
+    sleep 0.4
+    ${plymouth} deactivate
+  '';
+
+  # Ends plymouthd once Hyprland frame is on display.
+  # Hyprland without frame after 15 s: ends it anyway, console shows again.
+  quitSplash = pkgs.writeShellScript "quit-splash" ''
+    ${plymouth} --ping || exit 0
+    for _ in $(seq 150); do
+      grep -qs 'allocated by = .*Hyprland' /sys/kernel/debug/dri/*/state && break
+      sleep 0.1
+    done
+    ${plymouth} quit --retain-splash
+  '';
 in
 {
   imports = [ ./login-auth.nix ];
@@ -120,6 +143,26 @@ in
   # Autologin runs on first greetd start of a boot alone (runfile /run/greetd.run).
   services.greetd.restart = false;
   systemd.services.greetd.serviceConfig.Restart = "always";
+
+  # Default `idle` waits up to 5 s for other units, to keep boot messages off text greeters.
+  systemd.services.greetd.serviceConfig.Type = lib.mkForce "simple";
+
+  # Splash stays until Hyprland replaces it.
+  # Stock order ends splash first and leaves display black for seconds.
+  services.greetd.greeterManagesPlymouth = splash;
+  systemd.services.greetd.after = lib.mkIf splash [ "plymouth-start.service" ];
+  systemd.services.greetd.serviceConfig.ExecStartPre = lib.mkIf splash "-${releaseSplash}";
+
+  # Unit of its own: graphical.target waits for ExecStartPost of greetd and for stock plymouth-quit units.
+  # uwsm waits for graphical.target before it starts Hyprland of autologin.
+  systemd.services.quit-splash = lib.mkIf splash {
+    description = "End boot splash once Hyprland draws";
+    wantedBy = [ "greetd.service" ];
+    after = [ "greetd.service" ];
+    serviceConfig.ExecStart = quitSplash;
+  };
+  systemd.services.plymouth-quit = lib.mkIf splash { wantedBy = lib.mkForce [ ]; };
+  systemd.services.plymouth-quit-wait = lib.mkIf splash { wantedBy = lib.mkForce [ ]; };
 
   # Login session.
   security.loginAuth.services.greetd.startsSession = true;

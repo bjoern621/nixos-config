@@ -7,6 +7,12 @@ BAR_WIDTH = 280;
 BAR_HEIGHT = 8;
 TEXT_GAP = 43;
 FONT_SIZE = 22;
+# Share of remaining distance fill covers per refresh (50 per second).
+FILL_EASE = 0.3;
+# Sliding pill, fraction of bar width.
+SWEEP_WIDTH = 0.3;
+# Radians per refresh. One round trip takes 2.5 s.
+SWEEP_STEP = 0.05;
 
 # Variables assigned inside a function stay local.
 # State outliving a call goes through global.
@@ -23,8 +29,12 @@ logo = logo_image.Scale(Math.Int(LOGO_HEIGHT * logo_image.GetWidth() / logo_imag
 track_image = Image("track.png");
 fill_image = Image("fill.png");
 
-show_bar = Plymouth.GetMode() == "boot";
+# Boot reports progress.
+# Shutdown and reboot report none: pill slides back and forth.
+has_progress = Plymouth.GetMode() == "boot";
 progress = 0;
+shown_progress = 0;
+sweep = 0;
 prompt_text = "";
 entry_text = "";
 
@@ -41,8 +51,17 @@ fun place_centered (view, sprite, image, y)
 
 fun draw_fill (view)
 {
-  width = Math.Int(view.bar_width * progress);
-  if (!show_bar || width <= 0)
+  if (has_progress)
+  {
+    x = view.bar_x;
+    width = Math.Int(view.bar_width * shown_progress);
+  }
+  else
+  {
+    width = Math.Int(view.bar_width * SWEEP_WIDTH);
+    x = view.bar_x + Math.Int((view.bar_width - width) * (1 - Math.Cos(sweep)) / 2);
+  }
+  if (width <= 0)
   {
     view.fill.SetOpacity(0);
     view.cap.SetOpacity(0);
@@ -55,7 +74,8 @@ fun draw_fill (view)
   # Body carries left rounded end, cap sprite right one.
   view.fill.SetImage(view.fill_image.Crop(0, 0, width - radius, view.bar_height));
   view.cap.SetImage(view.fill_image.Crop(view.bar_width - radius, 0, radius, view.bar_height));
-  view.cap.SetX(view.bar_x + width - radius);
+  view.fill.SetX(x);
+  view.cap.SetX(x + width - radius);
   view.fill.SetOpacity(1);
   view.cap.SetOpacity(1);
 }
@@ -106,10 +126,6 @@ fun layout ()
     view.fill_image = fill_image.Scale(view.bar_width, view.bar_height);
     view.track.SetImage(track_image.Scale(view.bar_width, view.bar_height));
     view.track.SetPosition(view.bar_x, view.bar_y, 1);
-    if (show_bar)
-      view.track.SetOpacity(1);
-    else
-      view.track.SetOpacity(0);
     view.fill.SetPosition(view.bar_x, view.bar_y, 2);
     view.cap.SetPosition(view.bar_x, view.bar_y, 2);
 
@@ -129,7 +145,22 @@ fun redraw_text ()
 
 fun on_progress (duration, value)
 {
-  global.progress = value;
+  # Late estimate must not pull a full bar back.
+  if (value > progress)
+    global.progress = value;
+}
+
+# modules/display-manager.nix sends this status right before login screen replaces splash.
+fun on_status (status)
+{
+  if (status == "login-screen")
+    global.progress = 1;
+}
+
+fun on_refresh ()
+{
+  global.shown_progress += (progress - shown_progress) * FILL_EASE;
+  global.sweep += SWEEP_STEP;
   for (i = 0; views[i]; i++)
     draw_fill(views[i]);
 }
@@ -162,6 +193,8 @@ layout();
 
 Plymouth.SetDisplayHotplugFunction(layout);
 Plymouth.SetBootProgressFunction(on_progress);
+Plymouth.SetUpdateStatusFunction(on_status);
+Plymouth.SetRefreshFunction(on_refresh);
 Plymouth.SetDisplayPasswordFunction(on_password);
 Plymouth.SetDisplayQuestionFunction(on_question);
 Plymouth.SetDisplayNormalFunction(on_normal);
