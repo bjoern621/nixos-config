@@ -16,6 +16,10 @@ local PROBE_PX = 40
 local RATIO_LIMIT = 0.05
 -- Window geometry reaches Lua truncated to integers.
 local ROUNDING_PX = 2
+-- Visible part of the `windows` animation (animations.lua).
+local GLIDE_MS = 300
+
+local GUIDE_NAMESPACE = "quickshell-resize-guide"
 
 local AXES = { "x", "y" }
 local CROSS = { x = "y", y = "x" }
@@ -23,6 +27,13 @@ local CROSS = { x = "y", y = "x" }
 -- Set from press to release of button `owner`.
 -- Floating resize sets `owner` alone.
 local drag = nil
+-- Splits of the last drag while their windows still glide.
+local gliding = nil
+
+-- Default flips a pair between side by side and stacked as its box turns wide or tall.
+-- A flip mid-drag removes the dragged split.
+-- Permanent: any later layout pass, even a workspace switch, would catch up on the flip.
+hl.config({ dwindle = { preserve_split = true } })
 
 local function tiles_of(ws)
     local tiles = {}
@@ -111,7 +122,10 @@ local function moved_split(before, after, axis, distance)
     return split
 end
 
-local function probe_split(ws, tile, axis)
+-- Nearest split above `tile` in the layout tree, the one push_split moves.
+-- Lua sees no dwindle tree, and boxes alone are ambiguous for three columns.
+-- A test push and its undo run within one tick, before any frame.
+local function read_split(ws, tile, axis)
     for _, direction in ipairs({ 1, -1 }) do
         local probe = direction * PROBE_PX
         local before = tiles_of(ws)
@@ -130,18 +144,6 @@ local function probe_split(ws, tile, axis)
         -- Nothing moved: no split on this axis, or already at its limit in this direction.
     end
     return nil
-end
-
--- Nearest split above `tile` in the layout tree, the one push_split moves.
--- Lua sees no dwindle tree, and boxes alone are ambiguous for three columns.
--- A test push and its undo run within one tick, before any frame.
--- preserve_split: the test push must not flip a nested split, or the undo reaches that one.
-local function read_split(ws, tile, axis)
-    local preserve = hl.get_config("dwindle.preserve_split")
-    hl.config({ dwindle = { preserve_split = true } })
-    local split = probe_split(ws, tile, axis)
-    hl.config({ dwindle = { preserve_split = preserve } })
-    return split
 end
 
 -- Split along one side of the grabbed tile, nil at the workspace edge.
@@ -173,8 +175,7 @@ local function find_splits(ws, grabbed, cursor)
     return splits
 end
 
--- Dwindle flips nested splits as their box turns wide or tall,
--- so the window that reaches this split can change from step to step.
+-- Windows that may reach this split, the last one that did first.
 -- Native drag target goes last: Hyprland skips the move animation for it.
 local function movers(ws, split, grabbed)
     local first, rest, last = {}, {}, {}
@@ -314,12 +315,20 @@ local function start_drag(owner, grab)
     end
 end
 
+local function watch_glide(splits)
+    gliding = splits
+    hl.timer(function()
+        if gliding == splits then gliding = nil end
+    end, { timeout = GLIDE_MS, type = "oneshot" })
+end
+
 local function finish_drag()
     if drag.grabbed then
         ticker:set_enabled(false)
         set_threshold(drag.threshold)
         if drag.splits then
             show_guide(drag.workspace, {}, drag.monitor)
+            watch_glide(drag.splits)
         end
     end
     drag = nil
@@ -345,12 +354,32 @@ local function is_on_border(tile, point)
     return dx * dx + dy * dy > rounding * rounding
 end
 
+-- Lua sees final boxes. A moving border may appear anywhere along the dragged distance.
+local function is_on_gliding_border(tile, point)
+    for _, split in ipairs(gliding or {}) do
+        local from = math.min(split.grab_position, split.position)
+        local to = math.max(split.grab_position, split.position)
+        if split.members[tile.id] and point[split.axis] >= from and point[split.axis] <= to then return true end
+    end
+    return false
+end
+
+-- Hyprland tests the press against the moving box and would resize freely where the tests here say no.
+-- It handles the press right after the bind returns, before any timer.
+local function block_native_border_grab()
+    hl.config({ general = { resize_on_border = false } })
+    hl.timer(function()
+        hl.config({ general = { resize_on_border = true } })
+    end, { timeout = 1, type = "oneshot" })
+end
+
 -- Open bar menu or launcher over the gap takes the press.
--- Click-through at rest: screen corners (noblur) and the narrow corner layers of the bar's namespace.
+-- Click-through: own strip, screen corners (noblur) and, at rest, the narrow corner layers of the bar's namespace.
 local function shell_covers(point, monitor)
     for _, layer in ipairs(hl.get_layers({ monitor = monitor })) do
         local above_windows = layer.layer >= 2
-        local click_through = layer.namespace == "quickshell-noblur"
+        local click_through = layer.namespace == GUIDE_NAMESPACE
+            or layer.namespace == "quickshell-noblur"
             or (layer.namespace == "quickshell" and layer.w < monitor.width / monitor.scale)
         local box = {
             x = { from = layer.x, to = layer.x + layer.w },
@@ -361,7 +390,7 @@ local function shell_covers(point, monitor)
     return false
 end
 
--- Left button action. The press always passes on: Hyprland itself starts the border grab.
+-- Left button action. The press passes on. Hyprland itself starts the border grab.
 function stepped_border_resize(button)
     if drag then
         if drag.owner == button then finish_drag() end
@@ -369,7 +398,15 @@ function stepped_border_resize(button)
     end
     local cursor = hl.get_cursor_pos()
     local grab = cursor and tiled_grab_at(cursor)
-    if not grab or not is_on_border(grab.grabbed, cursor) or shell_covers(cursor, grab.monitor) then
+    if not grab then
+        return { ok = true, pass_event = true }
+    end
+    local covered = shell_covers(cursor, grab.monitor)
+    if not covered and is_on_gliding_border(grab.grabbed, cursor) then
+        return stepped_resize(button)
+    end
+    if covered or not is_on_border(grab.grabbed, cursor) then
+        block_native_border_grab()
         return { ok = true, pass_event = true }
     end
     start_drag(button, grab)
@@ -377,4 +414,4 @@ function stepped_border_resize(button)
 end
 
 -- quickshell fades the strip itself.
-hl.layer_rule({ match = { namespace = "quickshell-resize-guide" }, no_anim = true })
+hl.layer_rule({ match = { namespace = GUIDE_NAMESPACE }, no_anim = true })
