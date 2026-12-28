@@ -59,8 +59,7 @@ in
       default = { };
       example = lib.literalExpression ''
         {
-          bitwarden = "/var/backups/bitwarden";
-          k3s-pvcs  = "/var/lib/rancher/k3s/storage";
+          k3s-pvcs = "/var/lib/rancher/k3s/storage";
         }
       '';
       description = "Source trees to expose under `chrootRoot/<name>` as read-only bind mounts.";

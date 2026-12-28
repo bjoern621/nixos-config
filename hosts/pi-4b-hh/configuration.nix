@@ -20,17 +20,17 @@ in
 
   # Backup target side. See hosts/vmk3s/configuration.nix for the source side.
   #
-  # Daily at 03:30 UTC the Pi pulls from vmk3s into
+  # The Pi pulls from vmk3s once a day, after Bitwarden's nightly dump at 02:45 UTC, into
   # /srv/backups/snapshots/<job>/<UTC-stamp>/. Each job uses --link-dest
   # against the previous run for hardlink dedup, then prunes to 30 daily
   # plus 12 weekly snapshots.
   #
   # What is backed up:
-  #   bitwarden-pg    old pg_dump of the bitwarden vault DB, 23 November 2026
-  #                   (vmk3s:/var/backups/bitwarden/postgres.dump)
   #   bitwarden-pvc   bitwarden namespace PVCs (attachments, nightly pg_dump
   #                   of the vault DB in pvc-*_bitwarden_bitwarden-pg-dumps/)
   #   webdav-pvc      webdav namespace PVCs (Obsidian + GoodNotes vaults)
+  #
+  # snapshots/bitwarden-pg/ keeps the vault dumps up to 23 November 2026. No job writes there.
   #
   # Restore:
   #   Bitwarden DB    newest vault-<date>.dump in
@@ -68,15 +68,6 @@ in
   };
 
   services.pi-backup.jobs = {
-    bitwarden-pg = {
-      host = "vmk3s";
-      remoteUser = "root";
-      remotePath = "bitwarden/";
-      schedule = "*-*-* 03:30:00";
-      keepDaily = 30;
-      keepWeekly = 12;
-    };
-
     bitwarden-pvc = {
       host = "vmk3s";
       remoteUser = "root";
@@ -86,7 +77,7 @@ in
         "--include=pvc-*_bitwarden_*/***"
         "--exclude=*"
       ];
-      schedule = "*-*-* 03:30:00";
+      schedule = "*-*-* 03:30:00 UTC";
       keepDaily = 30;
       keepWeekly = 12;
     };
@@ -100,7 +91,7 @@ in
         "--include=pvc-*_webdav_*/***"
         "--exclude=*"
       ];
-      schedule = "*-*-* 03:30:00";
+      schedule = "*-*-* 03:30:00 UTC";
       keepDaily = 30;
       keepWeekly = 12;
     };

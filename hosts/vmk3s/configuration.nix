@@ -196,10 +196,7 @@ in
   # See hosts/pi-4b-hh/configuration.nix for the job list and restore procedure.
   services.backup-source = {
     enable = true;
-    sources = {
-      bitwarden = "/var/backups/bitwarden";
-      k3s-pvcs = "/var/lib/rancher/k3s/storage";
-    };
+    sources.k3s-pvcs = "/var/lib/rancher/k3s/storage";
     # Matching private key on each Pi at /home/ops/.ssh/backup_pull_id_ed25519
     # (ops:ops, 0400). One entry per Pi.
     authorizedKeys = [
