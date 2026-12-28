@@ -27,6 +27,8 @@
     plugins.smart-enter = ./smart-enter.yazi;
     plugins.shift-select = ./shift-select.yazi;
     plugins.folder-sort = ./folder-sort.yazi;
+    # Name clipboard belongs to yazi's built-in plugin, which only pastes.
+    plugins.system-clipboard = pkgs.yaziPlugins.clipboard;
     initLua = ./init.lua;
 
     keymap.mgr.prepend_keymap = [
@@ -79,8 +81,13 @@
       }
       {
         on = "<C-c>";
-        run = "yank";
-        desc = "Yank selected files (copy)";
+        # yank alone stays inside yazi.
+        # Plugin offers yanked files to other apps as text/uri-list, via wl-copy.
+        run = [
+          "yank"
+          "plugin system-clipboard -- --action=copy"
+        ];
+        desc = "Copy selected files, also for other apps";
       }
       {
         on = "<C-x>";
