@@ -3,6 +3,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./boot-stall-trace.nix
     ../../modules/sudo-pwfeedback.nix
     ../../modules/hyprland.nix
     ../../modules/google-chrome.nix
