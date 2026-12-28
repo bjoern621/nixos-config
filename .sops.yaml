@@ -36,14 +36,6 @@ creation_rules:
           - *admin_bjoern
           - *host_vmk3s
 
-  # The Garage RPC secret, which admits a node to the cluster holding the nix cache.
-  # pi-4b-hh runs the one Garage node outside the cluster.
-  - path_regex: secrets/garage\.yaml$
-    key_groups:
-      - age:
-          - *admin_bjoern
-          - *host_pi_4b_hh
-
   # Firewall bouncer API keys for the cluster CrowdSec LAPI.
   # Every listed host decrypts all of them, and sops-nix places only its own.
   - path_regex: secrets/crowdsec-bouncer\.yaml$
