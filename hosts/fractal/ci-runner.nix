@@ -270,8 +270,8 @@ in
   # fractal has 30 GB: 12 for CI, 8 for the Nix daemon (configuration.nix), 10 for the desktop.
   # Past MemoryMax the kernel ends a process of a job and leaves the desktop alone.
   # zram keeps swapped pages in the same memory, so swap needs a cap of its own.
+  # Without MemoryHigh, which only slows the jobs: past it, all of them stood still until their timeouts.
   systemd.slices.gitlab-ci.sliceConfig = {
-    MemoryHigh = "10G";
     MemoryMax = "12G";
     MemorySwapMax = "2G";
     CPUWeight = 20;
