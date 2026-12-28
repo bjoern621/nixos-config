@@ -21,6 +21,7 @@
     ../../modules/task-manager.nix
     ../../modules/fancy-boot/fancy-boot.nix
     ../../modules/boot-recovery.nix
+    ../../modules/skip-absent-hardware.nix
     ../../modules/file-manager.nix
     ./ci-runner.nix
     ./usb4-dock-boot.nix

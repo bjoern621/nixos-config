@@ -3,7 +3,6 @@
 {
   imports = [
     ./hardware-configuration.nix
-    ./boot-stall-trace.nix
     ../../modules/sudo-pwfeedback.nix
     ../../modules/hyprland.nix
     ../../modules/google-chrome.nix
@@ -17,6 +16,7 @@
     ../../modules/power-management.nix
     ../../modules/fancy-boot/fancy-boot.nix
     ../../modules/boot-recovery.nix
+    ../../modules/skip-absent-hardware.nix
     ../../modules/file-manager.nix
     ../../modules/printing.nix
     ../../modules/scanning.nix
