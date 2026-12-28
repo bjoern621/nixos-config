@@ -1,0 +1,1104 @@
+{
+  "uid": "nix-cache",
+  "title": "Services / Nix cache",
+  "description": "atticd behind the nix cache: whether it answers, the room left for its files, the requests that the Gateway passes to it and the clients behind them.",
+  "tags": [
+    "hh",
+    "storage",
+    "attic"
+  ],
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "refresh": "1m",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "links": [
+    {
+      "title": "Fleet overview",
+      "type": "link",
+      "url": "/d/fleet-overview?${syncs:queryparam}&${rebuilds:queryparam}",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": false,
+      "asDropdown": false,
+      "targetBlank": false,
+      "tags": [],
+      "tooltip": "Start page: every host, service and signal at a glance"
+    },
+    {
+      "title": "Dashboards",
+      "type": "dashboards",
+      "tags": [
+        "hh"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Gateway requests to the cache",
+      "type": "link",
+      "url": "/d/edge?var-svc=atticd/atticd&${syncs:queryparam}&${rebuilds:queryparam}",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": false,
+      "asDropdown": false,
+      "targetBlank": false,
+      "tags": [],
+      "tooltip": "Requests to atticd with their clients"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "name": "Argo CD syncs",
+        "datasource": {
+          "type": "victoriametrics-metrics-datasource",
+          "uid": "victoriametrics"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "purple",
+        "expr": "(sum by (name, phase) (increase(argocd_app_sync_total{dry_run=\"false\",name!~\".+-mr-[0-9]+\"}[2m])) > 0 unless on (name) sum by (name) (increase(argocd_app_sync_total{dry_run=\"false\"}[1h])) > 6) and on () vector($syncs) > 0",
+        "step": "2m",
+        "titleFormat": "Sync {{name}}",
+        "textFormat": "{{phase}}",
+        "useValueForTime": false
+      },
+      {
+        "name": "Host rebuilds",
+        "datasource": {
+          "type": "victoriametrics-metrics-datasource",
+          "uid": "victoriametrics"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "orange",
+        "expr": "(max by (host_name, revision) (sysconf_installed_commit_time_seconds) unless max by (host_name, revision) (sysconf_installed_commit_time_seconds offset 15m)) and on () vector($rebuilds) > 0",
+        "step": "5m",
+        "titleFormat": "Rebuild {{host_name}}",
+        "textFormat": "{{revision}}",
+        "useValueForTime": false
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "syncs",
+        "label": "Argo CD syncs",
+        "type": "custom",
+        "query": "shown : 1,hidden : 0",
+        "multi": false,
+        "includeAll": false,
+        "description": "Marks each Argo CD sync on the time series.",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "shown",
+          "value": "1"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "shown",
+            "value": "1"
+          },
+          {
+            "selected": false,
+            "text": "hidden",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "name": "rebuilds",
+        "label": "Host rebuilds",
+        "type": "custom",
+        "query": "shown : 1,hidden : 0",
+        "multi": false,
+        "includeAll": false,
+        "description": "Marks each NixOS rebuild on the time series.",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "shown",
+          "value": "1"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "shown",
+            "value": "1"
+          },
+          {
+            "selected": false,
+            "text": "hidden",
+            "value": "0"
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "State",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Health",
+      "description": "up: atticd answers. down: Nix builds what cache.nixos.org does not offer.",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(k8s_deployment_available{k8s_namespace_name=\"atticd\", k8s_deployment_name=\"atticd\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "down",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "up",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Disk free",
+      "description": "Free space on vmk3s, whose disk holds the cache files. No setting limits their size, only their age.",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "min(k8s_node_filesystem_available_bytes{k8s_node_name=\"vmk3s\"})",
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "bytes",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "id": 3
+    },
+    {
+      "type": "row",
+      "title": "Cache requests",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "id": 4
+    },
+    {
+      "type": "timeseries",
+      "title": "Cache requests by status",
+      "description": "Requests per second the Gateways passed to atticd, by status.",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (svc, status) (label_replace(label_join(label_match(rate(hubble_http_requests_total{destination_namespace=\"atticd\"}[$__rate_interval]), \"destination_workload\", \".+\") or label_set(label_replace(label_replace(label_replace(label_match(label_mismatch(label_match(rate(hubble_http_requests_total{destination_namespace=\"atticd\"}[$__rate_interval]), \"destination_namespace\", \".+\"), \"destination_workload\", \".+\"), \"destination_pod\", \".+\"), \"destination_workload\", \"$1\", \"destination_pod\", \"(.+)\"), \"destination_workload\", \"$1\", \"destination_pod\", \"(.+)-[0-9]+\"), \"destination_workload\", \"$1\", \"destination_pod\", \"(.+)-[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}\"), \"workload_from\", \"pod\") or label_set(label_mismatch(label_mismatch(label_match(rate(hubble_http_requests_total{destination_namespace=\"atticd\"}[$__rate_interval]), \"destination_namespace\", \".+\"), \"destination_workload\", \".+\"), \"destination_pod\", \".+\") * on (destination_namespace) group_left (destination_workload) (((count by (destination_namespace, destination_workload) (last_over_time(hubble_http_requests_total{destination_workload!=\"\"}[1d]))) * 0 + 1) and on (destination_namespace) (count by (destination_namespace) (count by (destination_namespace, destination_workload) (last_over_time(hubble_http_requests_total{destination_workload!=\"\"}[1d]))) == 1)), \"workload_from\", \"namespace\") or label_set(label_mismatch(label_mismatch(label_match(rate(hubble_http_requests_total{destination_namespace=\"atticd\"}[$__rate_interval]), \"destination_namespace\", \".+\"), \"destination_workload\", \".+\"), \"destination_pod\", \".+\") unless on (destination_namespace) (((count by (destination_namespace, destination_workload) (last_over_time(hubble_http_requests_total{destination_workload!=\"\"}[1d]))) * 0 + 1) and on (destination_namespace) (count by (destination_namespace) (count by (destination_namespace, destination_workload) (last_over_time(hubble_http_requests_total{destination_workload!=\"\"}[1d]))) == 1)), \"destination_workload\", \"unattributed\") or label_mismatch(rate(hubble_http_requests_total{destination_namespace=\"atticd\"}[$__rate_interval]), \"destination_namespace\", \".+\"), \"svc\", \"/\", \"destination_namespace\", \"destination_workload\"), \"svc\", \"gateway\", \"svc\", \"/\"))",
+          "legendFormat": "{{svc}} {{status}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "unit": "reqps",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Gateway requests to ${__field.labels.svc}",
+              "url": "/d/edge?var-svc=${__field.labels.svc}&${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
+              "targetBlank": false
+            }
+          ],
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 72,
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 8
+      },
+      "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "Cache uploads by status",
+      "description": "Uploads to atticd per interval by final status. 408 and 504 after 5 min: Envoy's idle timeout cut a stalled upload. 503: atticd was down.",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "_stream:{service.name=\"hubble\"} backend.service:=\"atticd/atticd\" url.path:=\"/_api/v1/upload-path\" edge.event:=response | stats by (http.response.status_code) count() uploads",
+          "queryType": "statsRange",
+          "refId": "A",
+          "legendFormat": "{{http.response.status_code}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "200"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 72,
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "Cache connections cut mid-request",
+      "description": "Connections from the vmk3s Envoy to atticd closed with a request in flight, by side. Each one that atticd closes cuts a transfer.",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_cx_destroy_remote_with_active_rq_total{job=\"cilium-envoy\", envoy_cluster_name=~\"edge/cilium-gateway-hh/atticd_atticd_.+\"}[$__rate_interval]))",
+          "legendFormat": "{{envoy_cluster_name}} closed by backend",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_cx_destroy_local_with_active_rq_total{job=\"cilium-envoy\", envoy_cluster_name=~\"edge/cilium-gateway-hh/atticd_atticd_.+\"}[$__rate_interval]))",
+          "legendFormat": "{{envoy_cluster_name}} closed by Envoy",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_cx_protocol_error_total{job=\"cilium-envoy\", envoy_cluster_name=~\"edge/cilium-gateway-hh/atticd_atticd_.+\"}[$__rate_interval]))",
+          "legendFormat": "{{envoy_cluster_name}} protocol error",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_xx_total{job=\"cilium-envoy\", envoy_cluster_name=~\"edge/cilium-gateway-hh/atticd_atticd_.+\", envoy_response_code_class=\"5\"}[$__rate_interval]))",
+          "legendFormat": "{{envoy_cluster_name}} 5xx",
+          "refId": "D"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "unit": "cps",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No cut connection",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 72,
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "id": 7
+    },
+    {
+      "type": "row",
+      "title": "Restarts and memory",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 1
+      },
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Restarts and OOM kills",
+      "description": "Container restarts of atticd, its database and the vmk3s Envoy, with OOM kills among them. A restart cuts every transfer in flight.",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (k8s_namespace_name, k8s_pod_name, k8s_container_name) (increase(k8s_container_restarts{k8s_namespace_name=\"atticd\" or k8s_pod_name=~\"cilium-envoy-.+\", k8s_node_name=\"vmk3s\"}[$__interval])) > 0",
+          "legendFormat": "restart {{k8s_pod_name}} {{k8s_container_name}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (namespace, pod, container) (increase(container_oom_events_total{namespace=\"atticd\" or pod=~\"cilium-envoy-.+\", node=\"vmk3s\"}[$__interval])) > 0",
+          "legendFormat": "OOM {{pod}} {{container}}",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Workload view of ${__field.labels.k8s_pod_name}",
+              "url": "/d/k8s?var-namespace=${__field.labels.k8s_namespace_name}&var-pod=${__field.labels.k8s_pod_name}&${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
+              "targetBlank": false
+            },
+            {
+              "title": "Logs of ${__field.labels.k8s_pod_name}",
+              "url": "/d/logs?var-namespace=${__field.labels.k8s_namespace_name}&var-pod=${__field.labels.k8s_pod_name}&${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
+              "targetBlank": false
+            }
+          ],
+          "noValue": "No restart",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^OOM .*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 72,
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory of limit",
+      "description": "Working set per container as a share of its limit. At 100 % the kernel kills the container.",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-metrics-datasource",
+            "uid": "victoriametrics"
+          },
+          "expr": "max by (k8s_namespace_name, k8s_pod_name, k8s_container_name) (container_memory_working_set_bytes{k8s_namespace_name=\"atticd\" or k8s_pod_name=~\"cilium-envoy-.+\", k8s_node_name=\"vmk3s\"}) / max by (k8s_namespace_name, k8s_pod_name, k8s_container_name) (k8s_container_memory_limit_bytes{k8s_namespace_name=\"atticd\" or k8s_pod_name=~\"cilium-envoy-.+\", k8s_node_name=\"vmk3s\"})",
+          "legendFormat": "{{k8s_pod_name}} {{k8s_container_name}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Workload view of ${__field.labels.k8s_pod_name}",
+              "url": "/d/k8s?var-namespace=${__field.labels.k8s_namespace_name}&var-pod=${__field.labels.k8s_pod_name}&${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
+              "targetBlank": false
+            },
+            {
+              "title": "Logs of ${__field.labels.k8s_pod_name}",
+              "url": "/d/logs?var-namespace=${__field.labels.k8s_namespace_name}&var-pod=${__field.labels.k8s_pod_name}&${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
+              "targetBlank": false
+            }
+          ],
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 72,
+      "gridPos": {
+        "x": 12,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "id": 10
+    },
+    {
+      "type": "row",
+      "title": "Who reads the cache",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 1
+      },
+      "id": 11
+    },
+    {
+      "type": "table",
+      "title": "Cache clients",
+      "description": "Clients of atticd over the selected range, busiest first. A nix client fetching a large closure shows up here with thousands of requests. Select a client for all its requests.",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "_stream:{service.name=\"hubble\"} edge.event:=response backend.service:=\"atticd/atticd\" | stats by (client.name, client.network, geo.country_name) count() requests, count() if (url.path:~\"^/nar/\") nars, count() if (http.response.status_code:>=400) errors, max(_time) last | math round(last / 1000000) as last | sort by (requests desc) | limit 100",
+          "queryType": "stats",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "client.name"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Client"
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Gateway requests from ${__data.fields[\"client.name\"]}",
+                    "url": "/d/edge?var-client=${__data.fields[\"client.name\"]}&${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
+                    "targetBlank": false
+                  },
+                  {
+                    "title": "Connections from ${__data.fields[\"client.name\"]}",
+                    "url": "/d/network-flows?var-ip=${__data.fields[\"client.name\"]}&${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "client.network"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Network"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "geo.country_name"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Country"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "requests"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Requests"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nars"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "NAR downloads"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "errors"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "4xx and 5xx"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last request"
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": "",
+          "countRows": false
+        },
+        "sortBy": [
+          {
+            "displayName": "Requests",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns",
+            "valueLabel": "__name__"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "client.name": 0,
+              "client.network": 1,
+              "geo.country_name": 2,
+              "requests": 3,
+              "nars": 4,
+              "errors": 5,
+              "last": 6
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 9
+      },
+      "id": 12
+    },
+    {
+      "type": "logs",
+      "title": "atticd",
+      "description": "atticd log lines, newest first.",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "k8s.namespace.name:=atticd k8s.container.name:=atticd | copy severity_text as level",
+          "queryType": "instant",
+          "refId": "A",
+          "maxLines": 500
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "enableInfiniteScrolling": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 10
+      },
+      "id": 13
+    }
+  ]
+}

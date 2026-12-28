@@ -1586,7 +1586,7 @@
     {
       "type": "table",
       "title": "In-cluster callers",
-      "description": "Pods calling a service through a Gateway, from Hubble's counters. These include requests that the request log leaves out, such as atticd reading cache chunks from Garage.",
+      "description": "Pods calling a service through a Gateway, from Hubble's counters.",
       "datasource": {
         "type": "victoriametrics-metrics-datasource",
         "uid": "victoriametrics"

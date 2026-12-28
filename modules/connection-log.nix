@@ -75,7 +75,6 @@ in
       "445" = "samba";
       "3000" = "grafana";
       "3702" = "wsdd";
-      "3901" = "garage-rpc";
       "5353" = "mdns";
       "5355" = "llmnr";
       "5357" = "wsdd";

@@ -1126,7 +1126,7 @@
     {
       "type": "stat",
       "title": "Nix cache",
-      "description": "Garage cluster behind the nix cache. degraded: a storage node is down and quorum holds. unavailable: quorum lost and nix pulls fail.",
+      "description": "atticd behind nix-cache.bjoernblessin.de. While it is down, Nix builds what cache.nixos.org does not offer.",
       "datasource": {
         "type": "victoriametrics-metrics-datasource",
         "uid": "victoriametrics"
@@ -1137,7 +1137,7 @@
             "type": "victoriametrics-metrics-datasource",
             "uid": "victoriametrics"
           },
-          "expr": "min(cluster_available{job=\"garage\"}) + min(cluster_healthy{job=\"garage\"})",
+          "expr": "max(k8s_deployment_available{k8s_namespace_name=\"atticd\", k8s_deployment_name=\"atticd\"})",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -1155,19 +1155,15 @@
                 "value": null
               },
               {
-                "color": "orange",
-                "value": 1
-              },
-              {
                 "color": "green",
-                "value": 2
+                "value": 1
               }
             ]
           },
           "links": [
             {
-              "title": "Garage and nix cache",
-              "url": "/d/garage?${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
+              "title": "Nix cache",
+              "url": "/d/nix-cache?${__url_time_range}&${syncs:queryparam}&${rebuilds:queryparam}",
               "targetBlank": false
             }
           ],
@@ -1176,15 +1172,11 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "unavailable",
+                  "text": "down",
                   "color": "red"
                 },
                 "1": {
-                  "text": "degraded",
-                  "color": "orange"
-                },
-                "2": {
-                  "text": "healthy",
+                  "text": "up",
                   "color": "green"
                 }
               }

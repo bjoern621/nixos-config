@@ -2,8 +2,8 @@
 
 # Push to the self-hosted Attic cache nix-cache.bjoernblessin.de/system.
 # Pulling lives in modules/attic-pull-system.nix, which every host imports.
-# Server + storage live in hh-cluster-infra: atticd on k3s, NAR chunks in Garage
-# S3.
+# The server comes from hh-cluster-infra: atticd on k3s, its files in a folder
+# on vmk3s.
 #
 # attic cache create system
 # attic cache configure system --public

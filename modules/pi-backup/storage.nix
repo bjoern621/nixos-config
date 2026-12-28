@@ -65,9 +65,9 @@ in
       type = lib.types.attrsOf directoryModule;
       default = { };
       example = {
-        garage = {
-          user = "garage";
-          group = "garage";
+        media = {
+          user = "media";
+          group = "media";
         };
       };
       description = ''

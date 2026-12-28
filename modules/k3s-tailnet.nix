@@ -122,7 +122,7 @@ in
       # until tailscaled gives the endpoint up. No pong, no switch. The pod range comes
       # from k3s. Raw PREROUTING, ahead of nixos-fw's accept for that port.
       # Only packets to the node's own addresses: a pod's tailscaled dials every other
-      # tailnet host on the same port, Garage's peers among them.
+      # tailnet host on the same port.
       # Rules outlive a reload, hence the check first. The loop clears the unscoped
       # form, which dropped those dials as well.
       extraCommands = ''

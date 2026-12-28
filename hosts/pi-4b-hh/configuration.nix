@@ -6,7 +6,6 @@ in
 {
   imports = [
     ./hardware-configuration.nix
-    ./garage.nix
     ../../modules/raspberry-pi.nix
     ../../modules/smokeping.nix
     ../../modules/pi-backup
