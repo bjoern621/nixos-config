@@ -15,7 +15,6 @@
     ../../modules/task-manager.nix
     ../../modules/power-management.nix
     ../../modules/fancy-boot/fancy-boot.nix
-    ../../modules/fancy-boot/early-amdgpu.nix
     ../../modules/boot-recovery.nix
     ../../modules/file-manager.nix
     ../../modules/printing.nix
@@ -66,6 +65,8 @@
   services.tailscale-client.operator = "bjoern";
 
   boot.loader.efi.canTouchEfiVariables = true;
+
+  boot.earlyDisplayDriver = "amdgpu";
 
   boot.initrd.luks.tpm2Unlock.devices = [ "luks-d3e9b59e-a5a9-4a07-b5b2-405fca67f400" ];
 

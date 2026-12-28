@@ -1,7 +1,29 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
-  boot = {
+  options.boot.earlyDisplayDriver = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    example = "amdgpu";
+    description = "Kernel module of the graphics card that the desktop draws on, loaded before the root disk mounts.";
+  };
+
+  config.boot = {
+    # Splash without black gap.
+    # Plymouth waits DeviceTimeout (8 s) for real display driver, then draws on firmware framebuffer.
+    # Driver from root disk can arrive after that and blanks display mid-splash.
+    #
+    # Driver plus firmware adds 40 MB (amdgpu) to 75 MB (nvidia) of /boot per initrd.
+    # Specialisations carry own initrd and go without.
+    initrd.kernelModules = lib.optional (
+      config.boot.earlyDisplayDriver != null && !config.isSpecialisation
+    ) config.boot.earlyDisplayDriver;
+
     plymouth = {
       enable = true;
       theme = "ccpenguin";

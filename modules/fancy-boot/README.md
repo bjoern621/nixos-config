@@ -11,7 +11,8 @@ During shutdown and reboot, a short pill slides back and forth in it, since Plym
 
 Plymouth waits a few seconds for the graphics driver and then starts on the firmware's basic display.
 A driver loaded after that takes the display over and turns the screen black for a moment.
-`early-amdgpu.nix` loads the driver of an AMD GPU before the root disk mounts, which keeps the splash on screen.
+`boot.earlyDisplayDriver` names the driver to load before the root disk mounts, which keeps the splash on screen.
+Each host sets it to the driver of the card that its desktop draws on.
 
 A LUKS passphrase prompt appears below the bar, one `*` per typed character.
 

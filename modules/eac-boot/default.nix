@@ -62,9 +62,9 @@ in
   boot.loader.systemd-boot.enable = lib.mkForce false;
   systemd.package = lib.mkForce pkgs.systemd;
 
-  # Lanzaboote copies `eac` kernel and initrd per generation too, ~100 MB per generation in all.
-  # Limit keeps 1 GiB ESP from filling.
-  boot.lanzaboote.configurationLimit = 6;
+  # Generation with own kernel takes ~210 MB of ESP: main, `rescue` and `eac` initrd plus two kernels.
+  # Rebuild writes new one before old ones go, so 1 GiB ESP holds limit + 1.
+  boot.lanzaboote.configurationLimit = 3;
 
   specialisation.eac.configuration =
     { config, ... }:

@@ -64,6 +64,9 @@
 
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # Pulls in nvidia and nvidia_modeset.
+  boot.earlyDisplayDriver = "nvidia_drm";
+
   # Root LUKS mapper name, read off hardware-configuration.nix (docs/installation.md).
   boot.initrd.luks.tpm2Unlock.devices = [ "cryptroot" ];
   boot.recovery.emergencyShadowFile = "/etc/nixos/initrd-shadow";
