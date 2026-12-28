@@ -8,6 +8,11 @@ The `ccpenguin` theme runs on Plymouth's `script` plugin.
 The bar fills during boot.
 `modules/display-manager.nix` fills the bar once the login screen starts and keeps the splash until Hyprland shows its first frame.
 During shutdown and reboot, a short pill slides back and forth in it, since Plymouth reports no progress there.
+
+Plymouth waits a few seconds for the graphics driver and then starts on the firmware's basic display.
+A driver loaded after that takes the display over and turns the screen black for a moment.
+`early-amdgpu.nix` loads the driver of an AMD GPU before the root disk mounts, which keeps the splash on screen.
+
 A LUKS passphrase prompt appears below the bar, one `*` per typed character.
 
 The bar images come from ImageMagick at build time, in `ccpenguin-theme.nix`.
