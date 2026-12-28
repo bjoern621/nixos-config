@@ -13,7 +13,6 @@ in
     ./hardware-configuration.nix
     ../../modules/ops-host.nix
     ../../modules/backup-source.nix
-    ../../modules/vmk3s/bitwarden-dump.nix
     ../../modules/vmk3s/travel-vpn.nix
     ../../modules/sops.nix
     ../../modules/telemetry-agent.nix
@@ -191,12 +190,10 @@ in
     tldr
   ];
 
-  # Backup source side. Bitwarden postgres is dumped daily at 03:00 UTC
-  # into /var/backups/bitwarden/postgres.dump. The pi-backup hosts pull
-  # this dump plus selected k3s PVCs via the read-only rrsync chroot at
-  # /srv/backup-source. See hosts/pi-4b-hh/configuration.nix for the
-  # job list and restore procedure.
-  services.bitwarden-dump.enable = true;
+  # Backup source side. The pi-backup hosts pull selected k3s PVCs via the
+  # read-only rrsync chroot at /srv/backup-source. Bitwarden's nightly database
+  # dumps are stored on one of them (hh-cluster-infra, argocd/applications/bitwarden).
+  # See hosts/pi-4b-hh/configuration.nix for the job list and restore procedure.
   services.backup-source = {
     enable = true;
     sources = {

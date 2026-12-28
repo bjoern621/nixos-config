@@ -26,14 +26,16 @@ in
   # plus 12 weekly snapshots.
   #
   # What is backed up:
-  #   bitwarden-pg    pg_dump of the bitwarden vault DB
+  #   bitwarden-pg    old pg_dump of the bitwarden vault DB, 23 November 2026
   #                   (vmk3s:/var/backups/bitwarden/postgres.dump)
-  #   bitwarden-pvc   bitwarden namespace PVCs (attachments)
+  #   bitwarden-pvc   bitwarden namespace PVCs (attachments, nightly pg_dump
+  #                   of the vault DB in pvc-*_bitwarden_bitwarden-pg-dumps/)
   #   webdav-pvc      webdav namespace PVCs (Obsidian + GoodNotes vaults)
   #
   # Restore:
-  #   Bitwarden DB    pg_restore /srv/backups/snapshots/bitwarden-pg/latest/postgres.dump
-  #                   into a fresh bitwarden postgres pod.
+  #   Bitwarden DB    newest vault-<date>.dump in
+  #                   /srv/backups/snapshots/bitwarden-pvc/latest/pvc-*_bitwarden_bitwarden-pg-dumps/,
+  #                   restored by the steps under "Bitwarden" in the README of hh-cluster-infra.
   #   Bitwarden PVCs  copy /srv/backups/snapshots/bitwarden-pvc/latest/pvc-*/
   #                   back under /var/lib/rancher/k3s/storage/ on a fresh node.
   #   WebDAV PVCs     same pattern, from snapshots/webdav-pvc/latest/.
