@@ -105,8 +105,9 @@ log_format = "json"
   url = "$GITLAB_URL"
   token = "$(cat "$STATE_DIR/heavy-token")"
   executor = "docker"
-  # pidgemail's backend suite peaked at 5.4 GB with its services and the backend image build at 4.4 GB, page cache included.
-  # Two of them fit the slice beside four ordinary jobs. Three would take it whole.
+  # pidgemail's backend suite peaked at 5.4 GB with its services and its image build at 4.8 GB, page cache included.
+  # Without the cache the suite holds 2.7 GB and the build 4.0 GB.
+  # Two builds fit the slice beside four ordinary jobs. Three would take it whole.
   limit = 2
   request_concurrency = 2
   environment = ["KEPT_DIR=/builds", "KEPT_NIX_STORE=/kept-nix", "PNPM_STORE_DIR=/builds/.pnpm-store"]
