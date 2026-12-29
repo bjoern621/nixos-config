@@ -77,7 +77,7 @@ in
     services.k3s.extraKubeletConfig = {
       # An image that no container used for that long goes, however full the disk is.
       # The count starts anew with each restart of k3s.
-      imageMaximumGCAge = "168h";
+      imageMaximumGCAge = "72h";
       imageGCHighThresholdPercent = cfg.imagesLeaveAtPercent;
       imageGCLowThresholdPercent = cfg.imagesLeaveAtPercent - 5;
 

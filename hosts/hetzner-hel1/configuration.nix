@@ -60,7 +60,12 @@ in
   # Third node of the hh cluster, joining the vmk3s server over the tailnet.
   # See docs/k3s-cluster.md for what schedules here and how a workload asks to.
   services.k3s-tailnet.enable = true;
-  services.k3s-disk-room.enable = true;
+  # Unused images leave while one image build, which writes up to 10 GiB, still fits above the point where the kubelet stops pods.
+  # The databases of production write to this disk.
+  services.k3s-disk-room = {
+    enable = true;
+    imagesLeaveAtPercent = 80;
+  };
 
   # Pidgemail promises its users 14 days for logs.
   services.pod-log-age = {
