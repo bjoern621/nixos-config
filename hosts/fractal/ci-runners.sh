@@ -148,7 +148,9 @@ up() {
   set_paused false
 
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-  docker run -d -q --name "$CONTAINER" --restart no \
+  # A restart of the daemon, as a system switch with a new Docker version makes, starts the container again.
+  # `down` removes the container, so a runner that was down stays down.
+  docker run -d -q --name "$CONTAINER" --restart unless-stopped \
     -v "$STATE_DIR:/etc/gitlab-runner" \
     -v /run/docker-ci.sock:/var/run/docker.sock \
     "$RUNNER_IMAGE" >/dev/null
